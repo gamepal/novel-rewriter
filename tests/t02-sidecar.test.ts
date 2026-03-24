@@ -46,5 +46,5 @@ describe("T02: Sidecar configuration", () => {
       'npx --node-options="--experimental-vm-modules" jest --config jest.config.js',
       { cwd: sidecar, encoding: "utf-8", timeout: 30000, stdio: "pipe" }
     );
-  });
+  }, 30000);
 });

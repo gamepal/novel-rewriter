@@ -8,7 +8,7 @@ const __dirname2 = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname2, "..");
 const sidecar = resolve(root, "sidecar");
 
-describe("T04: SQLite schema design and initialization", () => {
+describe("T05: SQLite schema design and initialization", () => {
   test("schema.sql exists", () => {
     expect(existsSync(resolve(sidecar, "src/db/schema.sql"))).toBe(true);
   });
@@ -49,5 +49,5 @@ describe("T04: SQLite schema design and initialization", () => {
       'npx --node-options="--experimental-vm-modules" jest --config jest.config.js',
       { cwd: sidecar, encoding: "utf-8", timeout: 30000, stdio: "pipe" }
     );
-  });
+  }, 30000);
 });
