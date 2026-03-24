@@ -28,7 +28,7 @@ describe("T01: Project scaffold", () => {
     expect(existsSync(resolve(root, "sidecar/package.json"))).toBe(true);
     expect(existsSync(resolve(root, "sidecar/src/index.ts"))).toBe(true);
     expect(existsSync(resolve(root, "sidecar/tsconfig.json"))).toBe(true);
-    expect(existsSync(resolve(root, "sidecar/jest.config.ts"))).toBe(true);
+    expect(existsSync(resolve(root, "sidecar/jest.config.js"))).toBe(true);
   });
 
   test("sidecar package.json has correct dependencies", () => {

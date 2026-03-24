@@ -1,6 +1,5 @@
-import type { Config } from "jest";
-
-const config: Config = {
+/** @type {import('jest').Config} */
+export default {
   preset: "ts-jest/presets/default-esm",
   testEnvironment: "node",
   roots: ["<rootDir>/src"],
@@ -19,5 +18,3 @@ const config: Config = {
   },
   extensionsToTreatAsEsm: [".ts"],
 };
-
-export default config;
