@@ -11,7 +11,7 @@
 ## P0-A 项目脚手架
 
 - [done] T01 | 使用 create-tauri-app 初始化项目（React+TS+Vite），配置 sidecar 目录结构
-- [ ] T02 | 配置 Node.js sidecar：package.json、tsconfig、Jest、入口文件
+- [done] T02 | 配置 Node.js sidecar：package.json、tsconfig、Jest、入口文件
 - [ ] T03 | 配置前端：Zustand、React Router、基础布局（三步线性流程 + 顶部系统设置入口）
 - [ ] T04 | 配置 Tauri 权限：文件读写、网络请求、app data 目录
 
