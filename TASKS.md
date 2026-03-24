@@ -18,7 +18,7 @@
 ## P0-B 数据层
 
 - [done] T05 | 创建 SQLite schema（BatchTask/NovelTask/Chapter/Result/TaskEvent），开启 WAL 模式
-- [ ] T06 | 实现 CRUD：BatchTask、NovelTask（含 consecutiveErrorCount、rerunQueue、tokenBudget）
+- [done] T06 | 实现 CRUD：BatchTask、NovelTask（含 consecutiveErrorCount、rerunQueue、tokenBudget）
 - [ ] T07 | 实现 CRUD：Chapter（含 chapterId、derivedFrom lineage）、Result（含 requestRetryCount、regenRetryCount、qualityFlags）
 - [ ] T08 | 实现 TaskEvent 写入（9 种事件类型）
 - [ ] T09 | 单元测试：所有 CRUD 覆盖率 ≥ 90%
