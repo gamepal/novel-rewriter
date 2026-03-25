@@ -1,8 +1,8 @@
 # 进度日志
 
 ## 当前状态
-最后完成：T15
-下一个：T16
+最后完成：T16
+下一个：T17
 阻塞数：0
 
 ## 日志
@@ -20,3 +20,4 @@
 - [2026-03-25] T13 done | Aho-Corasick replacement (21 tests, no chain pollution)
 - [2026-03-25] T14 done | preprocess() covers body/title/synopsis, 6 tests
 - [2026-03-25] T15 done | Chain pollution + overlap tests, 26 Aho-Corasick tests total
+- [2026-03-25] T16 done | 4 provider adapters (Anthropic native + 3 OpenAI compat), 17 tests
