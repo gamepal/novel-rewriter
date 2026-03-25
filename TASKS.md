@@ -65,10 +65,10 @@
 
 ## P0-I Tauri Commands & IPC
 
-- [ ] T32 | 实现 Tauri invoke commands：启动/暂停/停止/继续任务
-- [ ] T33 | 实现进度推送：Tauri event（前端监听）替代 WebSocket，断线重连
-- [ ] T34 | 实现文件导入 command（.txt，GBK 自动转码）
-- [ ] T35 | 实现导出 command（调用流式导出，写入用户选择路径）
+- [done] T32 | 实现 Tauri invoke commands：启动/暂停/停止/继续任务
+- [done] T33 | 实现进度推送：Tauri event（前端监听）替代 WebSocket，断线重连
+- [done] T34 | 实现文件导入 command（.txt，GBK 自动转码）
+- [done] T35 | 实现导出 command（调用流式导出，写入用户选择路径）
 
 ## P0-J 前端步骤1
 

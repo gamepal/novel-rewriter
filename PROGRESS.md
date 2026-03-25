@@ -1,8 +1,8 @@
 # 进度日志
 
 ## 当前状态
-最后完成：T31
-下一个：T32
+最后完成：T35
+下一个：T36
 阻塞数：0
 
 ## 日志
@@ -28,3 +28,4 @@
 - [2026-03-25] T24 done | Full chapter processor integration (8 tests), all modules wired
 - [2026-03-25] T25-T28 done | Batch scheduler, ghost healer, circuit breakers (5 tests)
 - [2026-03-25] T29-T31 done | Resume tests (3), txt export with review/error handling (9 tests)
+- [2026-03-25] T32-T35 done | Tauri commands API, progress events, txt parser (7 tests)
