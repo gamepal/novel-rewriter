@@ -1,8 +1,8 @@
 # 进度日志
 
 ## 当前状态
-最后完成：T08
-下一个：T09
+最后完成：T09
+下一个：T10
 阻塞数：0
 
 ## 日志
@@ -14,3 +14,4 @@
 - [2026-03-24] T06 done | BatchRepo + NovelRepo CRUD (19 methods), 26 sidecar tests pass
 - [2026-03-24] T07 done | ChapterRepo + ResultRepo CRUD (27 methods), 51 sidecar tests pass
 - [2026-03-24] T08 done | EventRepo (10 event types, 7 methods), 61 sidecar tests pass
+- [2026-03-25] T09 done | ConfigRepo (AES-256-GCM encryption), 77 sidecar tests, 97.5% stmt coverage

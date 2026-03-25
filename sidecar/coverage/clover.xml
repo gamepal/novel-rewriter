@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coverage generated="1774400581302" clover="3.2.0">
+  <project timestamp="1774400581302" name="All files">
+    <metrics statements="150" coveredstatements="150" conditionals="42" coveredconditionals="33" methods="81" coveredmethods="81" elements="273" coveredelements="264" complexity="0" loc="150" ncloc="150" packages="1" files="7" classes="7"/>
+    <file name="batch-repo.ts" path="E:\Project_Python\novel_rewriter\novel-rewriter\sidecar\src\db\batch-repo.ts">
+      <metrics statements="9" coveredstatements="9" conditionals="1" coveredconditionals="0" methods="7" coveredmethods="7"/>
+      <line num="12" count="53" type="stmt"/>
+      <line num="15" count="53" type="stmt"/>
+      <line num="16" count="53" type="stmt"/>
+      <line num="21" count="53" type="stmt"/>
+      <line num="25" count="57" type="stmt"/>
+      <line num="31" count="1" type="stmt"/>
+      <line num="37" count="1" type="stmt"/>
+      <line num="43" count="1" type="stmt"/>
+      <line num="49" count="2" type="stmt"/>
+    </file>
+    <file name="chapter-repo.ts" path="E:\Project_Python\novel_rewriter\novel-rewriter\sidecar\src\db\chapter-repo.ts">
+      <metrics statements="16" coveredstatements="16" conditionals="5" coveredconditionals="4" methods="11" coveredmethods="11"/>
+      <line num="28" count="35" type="stmt"/>
+      <line num="31" count="41" type="stmt"/>
+      <line num="32" count="41" type="stmt"/>
+      <line num="47" count="41" type="stmt"/>
+      <line num="51" count="47" type="stmt"/>
+      <line num="57" count="2" type="stmt"/>
+      <line num="67" count="1" type="stmt"/>
+      <line num="75" count="1" type="stmt"/>
+      <line num="81" count="1" type="stmt"/>
+      <line num="87" count="1" type="stmt"/>
+      <line num="93" count="1" type="stmt"/>
+      <line num="99" count="1" type="stmt"/>
+      <line num="102" count="1" type="stmt"/>
+      <line num="106" count="1" type="stmt"/>
+      <line num="107" count="1" type="cond" truecount="0" falsecount="1"/>
+      <line num="108" count="1" type="stmt"/>
+    </file>
+    <file name="config-repo.ts" path="E:\Project_Python\novel_rewriter\novel-rewriter\sidecar\src\db\config-repo.ts">
+      <metrics statements="52" coveredstatements="52" conditionals="12" coveredconditionals="11" methods="17" coveredmethods="17"/>
+      <line num="9" count="32" type="cond" truecount="2" falsecount="0"/>
+      <line num="12" count="1" type="stmt"/>
+      <line num="13" count="1" type="stmt"/>
+      <line num="21" count="13" type="stmt"/>
+      <line num="25" count="6" type="stmt"/>
+      <line num="26" count="6" type="stmt"/>
+      <line num="27" count="6" type="stmt"/>
+      <line num="28" count="6" type="stmt"/>
+      <line num="29" count="6" type="stmt"/>
+      <line num="30" count="6" type="stmt"/>
+      <line num="32" count="6" type="stmt"/>
+      <line num="36" count="7" type="stmt"/>
+      <line num="37" count="7" type="stmt"/>
+      <line num="38" count="7" type="stmt"/>
+      <line num="39" count="7" type="stmt"/>
+      <line num="40" count="7" type="stmt"/>
+      <line num="41" count="7" type="stmt"/>
+      <line num="42" count="7" type="stmt"/>
+      <line num="43" count="7" type="stmt"/>
+      <line num="44" count="7" type="stmt"/>
+      <line num="51" count="8" type="cond" truecount="1" falsecount="0"/>
+      <line num="52" count="6" type="stmt"/>
+      <line num="59" count="16" type="stmt"/>
+      <line num="62" count="16" type="stmt"/>
+      <line num="66" count="12" type="stmt"/>
+      <line num="69" count="12" type="cond" truecount="1" falsecount="0"/>
+      <line num="70" count="9" type="cond" truecount="1" falsecount="0"/>
+      <line num="71" count="6" type="stmt"/>
+      <line num="73" count="3" type="stmt"/>
+      <line num="81" count="5" type="stmt"/>
+      <line num="82" count="5" type="cond" truecount="1" falsecount="0"/>
+      <line num="83" count="4" type="cond" truecount="1" falsecount="0"/>
+      <line num="84" count="3" type="stmt"/>
+      <line num="86" count="1" type="stmt"/>
+      <line num="90" count="16" type="cond" truecount="2" falsecount="0"/>
+      <line num="93" count="16" type="stmt"/>
+      <line num="101" count="1" type="stmt"/>
+      <line num="105" count="2" type="stmt"/>
+      <line num="108" count="2" type="stmt"/>
+      <line num="115" count="1" type="stmt"/>
+      <line num="118" count="3" type="stmt"/>
+      <line num="125" count="1" type="stmt"/>
+      <line num="128" count="1" type="stmt"/>
+      <line num="129" count="1" type="stmt"/>
+      <line num="130" count="3" type="cond" truecount="2" falsecount="0"/>
+      <line num="131" count="1" type="stmt"/>
+      <line num="132" count="1" type="stmt"/>
+      <line num="134" count="2" type="stmt"/>
+      <line num="137" count="1" type="stmt"/>
+      <line num="145" count="2" type="stmt"/>
+      <line num="149" count="2" type="stmt"/>
+      <line num="153" count="2" type="stmt"/>
+    </file>
+    <file name="event-repo.ts" path="E:\Project_Python\novel_rewriter\novel-rewriter\sidecar\src\db\event-repo.ts">
+      <metrics statements="11" coveredstatements="11" conditionals="4" coveredconditionals="4" methods="8" coveredmethods="8"/>
+      <line num="33" count="10" type="stmt"/>
+      <line num="36" count="26" type="stmt"/>
+      <line num="37" count="26" type="stmt"/>
+      <line num="49" count="26" type="stmt"/>
+      <line num="53" count="26" type="stmt"/>
+      <line num="59" count="1" type="stmt"/>
+      <line num="67" count="1" type="stmt"/>
+      <line num="78" count="2" type="stmt"/>
+      <line num="86" count="4" type="stmt"/>
+      <line num="91" count="4" type="stmt"/>
+      <line num="95" count="1" type="stmt"/>
+    </file>
+    <file name="index.ts" path="E:\Project_Python\novel_rewriter\novel-rewriter\sidecar\src\db\index.ts">
+      <metrics statements="10" coveredstatements="10" conditionals="0" coveredconditionals="0" methods="3" coveredmethods="3"/>
+      <line num="6" count="7" type="stmt"/>
+      <line num="7" count="7" type="stmt"/>
+      <line num="10" count="77" type="stmt"/>
+      <line num="13" count="77" type="stmt"/>
+      <line num="14" count="77" type="stmt"/>
+      <line num="17" count="77" type="stmt"/>
+      <line num="18" count="77" type="stmt"/>
+      <line num="20" count="77" type="stmt"/>
+      <line num="24" count="2" type="stmt"/>
+      <line num="29" count="12" type="stmt"/>
+    </file>
+    <file name="novel-repo.ts" path="E:\Project_Python\novel_rewriter\novel-rewriter\sidecar\src\db\novel-repo.ts">
+      <metrics statements="26" coveredstatements="26" conditionals="12" coveredconditionals="10" methods="17" coveredmethods="17"/>
+      <line num="48" count="47" type="stmt"/>
+      <line num="51" count="48" type="stmt"/>
+      <line num="52" count="48" type="stmt"/>
+      <line num="66" count="48" type="stmt"/>
+      <line num="70" count="67" type="stmt"/>
+      <line num="76" count="1" type="stmt"/>
+      <line num="82" count="1" type="stmt"/>
+      <line num="88" count="1" type="stmt"/>
+      <line num="94" count="1" type="stmt"/>
+      <line num="100" count="2" type="stmt"/>
+      <line num="105" count="2" type="stmt"/>
+      <line num="106" count="2" type="cond" truecount="1" falsecount="1"/>
+      <line num="110" count="1" type="stmt"/>
+      <line num="116" count="7" type="stmt"/>
+      <line num="117" count="7" type="cond" truecount="0" falsecount="1"/>
+      <line num="118" count="7" type="stmt"/>
+      <line num="122" count="3" type="stmt"/>
+      <line num="123" count="3" type="cond" truecount="1" falsecount="0"/>
+      <line num="124" count="2" type="stmt"/>
+      <line num="125" count="2" type="stmt"/>
+      <line num="132" count="2" type="stmt"/>
+      <line num="133" count="1" type="stmt"/>
+      <line num="139" count="2" type="stmt"/>
+      <line num="148" count="5" type="stmt"/>
+      <line num="154" count="2" type="stmt"/>
+      <line num="165" count="1" type="stmt"/>
+    </file>
+    <file name="result-repo.ts" path="E:\Project_Python\novel_rewriter\novel-rewriter\sidecar\src\db\result-repo.ts">
+      <metrics statements="26" coveredstatements="26" conditionals="8" coveredconditionals="4" methods="18" coveredmethods="18"/>
+      <line num="47" count="15" type="stmt"/>
+      <line num="50" count="18" type="stmt"/>
+      <line num="55" count="18" type="stmt"/>
+      <line num="59" count="36" type="stmt"/>
+      <line num="65" count="1" type="stmt"/>
+      <line num="81" count="2" type="stmt"/>
+      <line num="89" count="7" type="stmt"/>
+      <line num="95" count="1" type="stmt"/>
+      <line num="105" count="2" type="stmt"/>
+      <line num="113" count="2" type="stmt"/>
+      <line num="118" count="2" type="cond" truecount="1" falsecount="1"/>
+      <line num="122" count="3" type="stmt"/>
+      <line num="127" count="3" type="cond" truecount="1" falsecount="1"/>
+      <line num="135" count="1" type="stmt"/>
+      <line num="143" count="2" type="stmt"/>
+      <line num="149" count="1" type="stmt"/>
+      <line num="150" count="1" type="cond" truecount="0" falsecount="1"/>
+      <line num="151" count="1" type="stmt"/>
+      <line num="155" count="2" type="stmt"/>
+      <line num="163" count="1" type="stmt"/>
+      <line num="177" count="3" type="stmt"/>
+      <line num="182" count="3" type="stmt"/>
+      <line num="186" count="3" type="stmt"/>
+      <line num="187" count="3" type="cond" truecount="0" falsecount="1"/>
+      <line num="188" count="3" type="stmt"/>
+      <line num="192" count="1" type="stmt"/>
+    </file>
+  </project>
+</coverage>
