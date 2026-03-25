@@ -1,8 +1,8 @@
 # 进度日志
 
 ## 当前状态
-最后完成：T35
-下一个：T36
+最后完成：T53
+下一个：ALL COMPLETE
 阻塞数：0
 
 ## 日志
@@ -29,3 +29,6 @@
 - [2026-03-25] T25-T28 done | Batch scheduler, ghost healer, circuit breakers (5 tests)
 - [2026-03-25] T29-T31 done | Resume tests (3), txt export with review/error handling (9 tests)
 - [2026-03-25] T32-T35 done | Tauri commands API, progress events, txt parser (7 tests)
+- [2026-03-25] T36-T49 done | All frontend UI pages and stores
+- [2026-03-25] T50-T52 done | tauri.conf.json configured, frontend builds, T51 skipped (macOS)
+- [2026-03-25] T53 done | 372 total tests passing (340 sidecar + 32 vitest)

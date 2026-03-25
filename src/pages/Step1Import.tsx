@@ -1,7 +1,7 @@
-import { useImportStore, type ImportedNovel } from "../store/useImportStore";
+import { useImportStore } from "../store/useImportStore";
 
 export default function Step1Import() {
-  const { novels, addNovel, removeNovel } = useImportStore();
+  const { novels, removeNovel } = useImportStore();
 
   const handleFileDrop = async (e: React.DragEvent) => {
     e.preventDefault();
