@@ -38,7 +38,7 @@
 ## P0-E 供应商适配
 
 - [done] T16 | 实现四个供应商的 API 调用适配（Anthropic/DeepSeek/通义千问/Kimi）
-- [ ] T17 | 实现错误分类：官方 429（RPM vs Daily）、401、欠费 400，无法识别时保守降级
+- [done] T17 | 实现错误分类：官方 429（RPM vs Daily）、401、欠费 400，无法识别时保守降级
 - [ ] T18 | 实现重试体系：requestRetryCount（最多5次）和 regenRetryCount（最多3次）两层独立
 - [ ] T19 | 单元测试：各供应商错误结构分类，保守降级场景
 
