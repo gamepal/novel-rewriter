@@ -32,7 +32,7 @@
 ## P0-D 替换引擎
 
 - [done] T13 | 实现 Aho-Corasick 硬替换（同起点最长优先，同长按规则表顺序）
-- [ ] T14 | 替换范围覆盖：正文 preprocessedBody、标题 preprocessedTitle、全局背景 preprocessedSynopsis
+- [done] T14 | 替换范围覆盖：正文 preprocessedBody、标题 preprocessedTitle、全局背景 preprocessedSynopsis
 - [ ] T15 | 单元测试：连环污染（A→B且B→C，原文A应得B）；重叠命中（慕容复/慕容同存规则表）
 
 ## P0-E 供应商适配

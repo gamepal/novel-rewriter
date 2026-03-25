@@ -1,8 +1,8 @@
 # 进度日志
 
 ## 当前状态
-最后完成：T13
-下一个：T14
+最后完成：T14
+下一个：T15
 阻塞数：0
 
 ## 日志
@@ -18,3 +18,4 @@
 - [2026-03-25] T10 done | Novel state machine (12 states, 59 tests)
 - [2026-03-25] T11+T12 done | Chapter state machine (6 states, 40 tests), 99 total state tests
 - [2026-03-25] T13 done | Aho-Corasick replacement (21 tests, no chain pollution)
+- [2026-03-25] T14 done | preprocess() covers body/title/synopsis, 6 tests
