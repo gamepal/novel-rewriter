@@ -186,4 +186,61 @@ describe("Aho-Corasick replacement", () => {
     );
     expect(matches.length).toBe(5);
   });
+
+  // T15 additional tests: chain pollution and overlap with real-world names
+
+  test("chain pollution with 3 rules: A→B, B→C, C→A", () => {
+    const rules: ReplacementRule[] = [
+      { from: "甲", to: "乙" },
+      { from: "乙", to: "丙" },
+      { from: "丙", to: "甲" },
+    ];
+    const { result } = replaceAll("甲乙丙", rules);
+    // Each original char should be replaced exactly once, not chained
+    expect(result).toBe("乙丙甲");
+  });
+
+  test("overlap: 慕容复/慕容 both in rule table", () => {
+    const rules: ReplacementRule[] = [
+      { from: "慕容复", to: "上官明" }, // longer, should match "慕容复"
+      { from: "慕容", to: "东方" },     // shorter, should match standalone "慕容"
+    ];
+    const { result } = replaceAll("慕容复和慕容家族", rules);
+    expect(result).toBe("上官明和东方家族");
+  });
+
+  test("overlap: 慕容 first in table, 慕容复 second (longest still wins)", () => {
+    const rules: ReplacementRule[] = [
+      { from: "慕容", to: "东方" },
+      { from: "慕容复", to: "上官明" },
+    ];
+    const { result } = replaceAll("慕容复和慕容家族", rules);
+    // longest-match at same start wins regardless of rule order
+    expect(result).toBe("上官明和东方家族");
+  });
+
+  test("chain pollution: double replacement prevented", () => {
+    // 令狐冲 → 独孤信, 独孤 → 西门
+    // "令狐冲独孤求败" should become "独孤信西门求败"
+    // NOT "西门信西门求败" (chain pollution)
+    const rules: ReplacementRule[] = [
+      { from: "令狐冲", to: "独孤信" },
+      { from: "独孤", to: "西门" },
+    ];
+    const { result } = replaceAll("令狐冲独孤求败", rules);
+    expect(result).toBe("独孤信西门求败");
+  });
+
+  test("multiple overlaps with prefix sharing", () => {
+    const rules: ReplacementRule[] = [
+      { from: "东方不败", to: "西门不败" },
+      { from: "东方", to: "南方" },
+      { from: "东", to: "西" },
+    ];
+    const { result } = replaceAll("东方不败东方东人", rules);
+    // 东方不败: longest "东方不败" wins
+    // 东方: "东方" matches
+    // 东: "东" matches
+    expect(result).toBe("西门不败南方西人");
+  });
 });
