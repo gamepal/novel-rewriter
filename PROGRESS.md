@@ -13,3 +13,4 @@
 - [2026-03-24] T05 done | SQLite schema (6 tables), WAL mode, createDatabase(), 32 tests pass
 - [2026-03-24] T06 done | BatchRepo + NovelRepo CRUD (19 methods), 26 sidecar tests pass
 - [2026-03-24] T07 done | ChapterRepo + ResultRepo CRUD (27 methods), 51 sidecar tests pass
+- [2026-03-24] T08 done | EventRepo (10 event types, 7 methods), 61 sidecar tests pass
