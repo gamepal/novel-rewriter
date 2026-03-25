@@ -26,3 +26,4 @@
 - [2026-03-25] T20 done | Context builder (done/review → newBody, error/skipped → preprocessedBody), 9 tests
 - [2026-03-25] T21-T23 done | Prompt builder, word count deviation (T22), quality signals, 20 tests
 - [2026-03-25] T24 done | Full chapter processor integration (8 tests), all modules wired
+- [2026-03-25] T25-T28 done | Batch scheduler, ghost healer, circuit breakers (5 tests)
