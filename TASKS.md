@@ -26,8 +26,8 @@
 ## P0-C 状态机
 
 - [done] T10 | 实现书级状态机（11种状态：queued/processing/reprocessing/paused_user/paused_ratelimit/paused_ratelimit_daily/paused_auth/paused_error/paused_budget/stopping/stopped/done）
-- [ ] T11 | 实现章节级状态机（6种状态：pending/processing/done/review/error/skipped）
-- [ ] T12 | 单元测试：所有非法转移抛错，所有合法转移有覆盖
+- [done] T11 | 实现章节级状态机（6种状态：pending/processing/done/review/error/skipped）
+- [done] T12 | 单元测试：所有非法转移抛错，所有合法转移有覆盖
 
 ## P0-D 替换引擎
 
