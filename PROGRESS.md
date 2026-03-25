@@ -21,3 +21,4 @@
 - [2026-03-25] T14 done | preprocess() covers body/title/synopsis, 6 tests
 - [2026-03-25] T15 done | Chain pollution + overlap tests, 26 Aho-Corasick tests total
 - [2026-03-25] T16 done | 4 provider adapters (Anthropic native + 3 OpenAI compat), 17 tests
+- [2026-03-25] T17 done | Error classifier (429 RPM/Daily, 401, 400 billing), 22 tests
