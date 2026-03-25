@@ -16,3 +16,4 @@
 - [2026-03-24] T08 done | EventRepo (10 event types, 7 methods), 61 sidecar tests pass
 - [2026-03-25] T09 done | ConfigRepo (AES-256-GCM encryption), 77 sidecar tests, 97.5% stmt coverage
 - [2026-03-25] T10 done | Novel state machine (12 states, 59 tests)
+- [2026-03-25] T11+T12 done | Chapter state machine (6 states, 40 tests), 99 total state tests
