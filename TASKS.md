@@ -52,10 +52,10 @@
 
 ## P0-G 队列调度
 
-- [ ] T25 | 实现批次串行调度器（批次内按书串行，不允许跨书插队）
-- [ ] T26 | 实现幽灵状态自愈（sidecar 启动时扫描 processing/stopping → queued/pending）
-- [ ] T27 | 实现熔断逻辑（连续5章 error → paused_error，done/review/skipped 重置计数）
-- [ ] T28 | 实现预算熔断（totalTokens 超 tokenBudget → paused_budget）
+- [done] T25 | 实现批次串行调度器（批次内按书串行，不允许跨书插队）
+- [done] T26 | 实现幽灵状态自愈（sidecar 启动时扫描 processing/stopping → queued/pending）
+- [done] T27 | 实现熔断逻辑（连续5章 error → paused_error，done/review/skipped 重置计数）
+- [done] T28 | 实现预算熔断（totalTokens 超 tokenBudget → paused_budget）
 - [ ] T29 | 集成测试：断点续传（模拟中断后恢复，已完成章节不重复处理）
 
 ## P0-H 导出
