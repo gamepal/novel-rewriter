@@ -1,8 +1,8 @@
 # 进度日志
 
 ## 当前状态
-最后完成：T19
-下一个：T20
+最后完成：T20
+下一个：T21
 阻塞数：0
 
 ## 日志
@@ -23,3 +23,4 @@
 - [2026-03-25] T16 done | 4 provider adapters (Anthropic native + 3 OpenAI compat), 17 tests
 - [2026-03-25] T17 done | Error classifier (429 RPM/Daily, 401, 400 billing), 22 tests
 - [2026-03-25] T18+T19 done | Retry system (5+3 two-tier) + countWords + truncation detection, 54 tests
+- [2026-03-25] T20 done | Context builder (done/review → newBody, error/skipped → preprocessedBody), 9 tests
