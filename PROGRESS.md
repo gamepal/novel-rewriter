@@ -1,8 +1,8 @@
 # 进度日志
 
 ## 当前状态
-最后完成：T28
-下一个：T29
+最后完成：T31
+下一个：T32
 阻塞数：0
 
 ## 日志
@@ -27,3 +27,4 @@
 - [2026-03-25] T21-T23 done | Prompt builder, word count deviation (T22), quality signals, 20 tests
 - [2026-03-25] T24 done | Full chapter processor integration (8 tests), all modules wired
 - [2026-03-25] T25-T28 done | Batch scheduler, ghost healer, circuit breakers (5 tests)
+- [2026-03-25] T29-T31 done | Resume tests (3), txt export with review/error handling (9 tests)

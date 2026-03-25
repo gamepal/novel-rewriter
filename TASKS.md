@@ -60,8 +60,8 @@
 
 ## P0-H 导出
 
-- [ ] T30 | 实现 .txt 流式导出（不落盘，review章节首行插入提示，error章节纯文本占位，done可选全部或仅done）
-- [ ] T31 | 导出测试：review/error占位正确，stopped状态只导出已处理章节
+- [done] T30 | 实现 .txt 流式导出（不落盘，review章节首行插入提示，error章节纯文本占位，done可选全部或仅done）
+- [done] T31 | 导出测试：review/error占位正确，stopped状态只导出已处理章节
 
 ## P0-I Tauri Commands & IPC
 
