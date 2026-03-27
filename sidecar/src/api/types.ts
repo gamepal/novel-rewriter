@@ -42,8 +42,8 @@ export const PROVIDERS: Record<ProviderName, ProviderConfig> = {
   kimi: {
     name: "kimi",
     displayName: "月之暗面 (Kimi)",
-    baseUrl: "https://api.moonshot.cn/v1",
-    models: ["moonshot-v1-32k", "moonshot-v1-128k"],
+    baseUrl: "https://api.moonshot.ai/v1",
+    models: ["kimi-k2.5", "moonshot-v1-32k", "moonshot-v1-128k"],
     useAnthropicFormat: false,
   },
 };

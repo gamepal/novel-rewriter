@@ -15,6 +15,12 @@ dist-ssr
 # Sidecar build output
 sidecar/dist
 
+# Database and app data
+data/
+*.db
+*.db-wal
+*.db-shm
+
 # Tauri build output
 src-tauri/target
 

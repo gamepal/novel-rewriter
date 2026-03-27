@@ -144,7 +144,8 @@ export async function processChapter(
 
   // Request retry loop (Layer 1)
   while (true) {
-    const currentResult = resultRepo.getById(chapterId)!;
+    const currentResult = resultRepo.getById(chapterId);
+    if (!currentResult) break;
 
     try {
       const response = await callProvider(
@@ -257,11 +258,12 @@ export async function processChapter(
   }
 
   // 6. Word count validation (Layer 2 - regen retry)
-  const newWords = countWords(lastContent);
+  let newWords = countWords(lastContent);
   const origWords = chapter.orig_words;
 
   while (true) {
-    const currentResult = resultRepo.getById(chapterId)!;
+    const currentResult = resultRepo.getById(chapterId);
+    if (!currentResult) break;
     const decision = shouldRegenRetry(
       currentResult.regen_retry_count,
       origWords,
@@ -327,11 +329,15 @@ export async function processChapter(
       );
 
       // Re-check word count with new content
-      const regenWords = countWords(lastContent);
-      // Update for next iteration
-      (newWords as any) = regenWords; // eslint-disable-line
+      newWords = countWords(lastContent);
     } catch (err) {
-      // On regen error, just accept what we have
+      // On regen error, log and accept what we have
+      eventRepo.create({
+        novelTaskId: novelId,
+        eventType: "chapter_regen_error",
+        chapterId,
+        meta: { error: err instanceof Error ? err.message : String(err) },
+      });
       break;
     }
   }

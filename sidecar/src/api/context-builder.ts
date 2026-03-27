@@ -83,7 +83,7 @@ export function buildPreviousContext(
     );
     if (nearestErrorSkipped) {
       return {
-        text: extractLastChars(nearestErrorSkipped.preprocessed_body, CONTEXT_CHARS),
+        text: extractLastChars(nearestErrorSkipped.preprocessed_body ?? "", CONTEXT_CHARS),
         source: "error_skipped",
         sourceChapterId: nearestErrorSkipped.chapter_id,
       };
@@ -99,7 +99,7 @@ export function buildPreviousContext(
     );
     if (nearestErrorSkipped) {
       return {
-        text: extractLastChars(nearestErrorSkipped.preprocessed_body, CONTEXT_CHARS),
+        text: extractLastChars(nearestErrorSkipped.preprocessed_body ?? "", CONTEXT_CHARS),
         source: "error_skipped",
         sourceChapterId: nearestErrorSkipped.chapter_id,
       };

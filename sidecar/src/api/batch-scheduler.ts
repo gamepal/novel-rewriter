@@ -25,6 +25,8 @@ export interface BatchSchedulerCallbacks {
 
 /** Signal to stop processing */
 let stopRequested = false;
+/** Track active batch to prevent double-processing */
+let activeBatchId: string | null = null;
 
 export function requestStop() {
   stopRequested = true;
@@ -32,6 +34,14 @@ export function requestStop() {
 
 export function resetStop() {
   stopRequested = false;
+}
+
+export function isProcessing(): boolean {
+  return activeBatchId !== null;
+}
+
+export function getActiveBatchId(): string | null {
+  return activeBatchId;
 }
 
 /**
@@ -49,7 +59,14 @@ export async function processBatch(
   const eventRepo = new EventRepo(db);
   const resultRepo = new ResultRepo(db);
 
+  if (activeBatchId === batchId) {
+    throw new Error(`Batch ${batchId} is already being processed`);
+  }
+
   resetStop();
+  activeBatchId = batchId;
+
+  try {
 
   const batch = batchRepo.getById(batchId);
   if (!batch) throw new Error(`Batch ${batchId} not found`);
@@ -84,6 +101,30 @@ export async function processBatch(
     let novelPaused = false;
 
     for (const chapter of chapters) {
+      // Pre-check token budget before processing
+      const preCheckNovel = novelRepo.getById(novel.id);
+      if (
+        preCheckNovel?.token_budget &&
+        preCheckNovel.total_prompt_tokens + preCheckNovel.total_completion_tokens >=
+          preCheckNovel.token_budget
+      ) {
+        novelRepo.updateStatus(novel.id, "paused_budget");
+        eventRepo.create({
+          novelTaskId: novel.id,
+          eventType: "novel_paused",
+          meta: {
+            reason: "budget_exceeded_precheck",
+            totalTokens:
+              preCheckNovel.total_prompt_tokens +
+              preCheckNovel.total_completion_tokens,
+            budget: preCheckNovel.token_budget,
+          },
+        });
+        callbacks?.onPause?.(novel.id, "paused_budget");
+        novelPaused = true;
+        break;
+      }
+
       // Check stop request
       if (stopRequested) {
         novelRepo.updateStatus(novel.id, "stopping");
@@ -103,9 +144,10 @@ export async function processBatch(
 
       // Handle pause signals
       if (result.outcome === "paused") {
-        const pauseStatus = (result as any).status as NovelStatus;
+        const pauseStatus = ("status" in result ? result.status : "paused_error") as NovelStatus;
         try {
-          const currentNovel = novelRepo.getById(novel.id)!;
+          const currentNovel = novelRepo.getById(novel.id);
+          if (!currentNovel) break;
           validateNovelTransition(currentNovel.status, pauseStatus);
           novelRepo.updateStatus(novel.id, pauseStatus);
         } catch {
@@ -145,7 +187,8 @@ export async function processBatch(
       }
 
       // Check token budget
-      const updatedNovel = novelRepo.getById(novel.id)!;
+      const updatedNovel = novelRepo.getById(novel.id);
+      if (!updatedNovel) break;
       if (
         updatedNovel.token_budget &&
         updatedNovel.total_prompt_tokens + updatedNovel.total_completion_tokens >=
@@ -181,4 +224,11 @@ export async function processBatch(
   }
 
   callbacks?.onBatchComplete?.(batchId);
+
+  } catch (err) {
+    console.error("[batch-scheduler] Batch processing error:", err);
+    throw err;
+  } finally {
+    activeBatchId = null;
+  }
 }

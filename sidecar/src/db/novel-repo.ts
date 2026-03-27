@@ -115,7 +115,11 @@ export class NovelRepo {
   getRerunQueue(id: string): string[] {
     const row = this.getById(id);
     if (!row) return [];
-    return JSON.parse(row.rerun_queue);
+    try {
+      return JSON.parse(row.rerun_queue);
+    } catch {
+      return [];
+    }
   }
 
   addToRerunQueue(id: string, chapterId: string): void {

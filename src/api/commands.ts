@@ -12,6 +12,65 @@ import { listen } from "@tauri-apps/api/event";
 
 // ---- Task Control Commands ----
 
+export interface CreateBatchNovel {
+  fileName: string;
+  origTitle?: string;
+  newTitle?: string;
+  configSnapshot: object;
+  tokenBudget?: number;
+  chapters: Array<{ title: string; body: string; words: number }>;
+}
+
+export interface CreateBatchResult {
+  batchId: string;
+  novelIds: string[];
+  novels: Array<{
+    novelId: string;
+    chapters: Array<{
+      chapterId: string;
+      idx: number;
+      title: string;
+      origWords: number;
+    }>;
+  }>;
+}
+
+export async function createBatch(
+  novels: CreateBatchNovel[]
+): Promise<CreateBatchResult> {
+  return invoke("create_batch", { novels });
+}
+
+export interface ChapterDetail {
+  chapterId: string;
+  idx: number;
+  title: string;
+  origWords: number;
+  newWords: number;
+  status: string;
+  qualityFlags: string[];
+}
+
+export interface ChapterContent {
+  origBody: string;
+  newBody: string;
+  origWords: number;
+  newWords: number;
+  status: string;
+}
+
+export async function getChapterContent(
+  chapterId: string
+): Promise<ChapterContent> {
+  return invoke("get_chapter_content", { chapterId });
+}
+
+export async function listNovelChapters(
+  novelId: string
+): Promise<ChapterDetail[]> {
+  return invoke("list_novel_chapters", { novelId });
+}
+
 export async function startBatch(batchId: string): Promise<void> {
   return invoke("start_batch", { batchId });
 }
@@ -94,4 +153,15 @@ export function onNovelStatus(
   callback: (event: NovelStatusEvent) => void
 ): Promise<() => void> {
   return listen<NovelStatusEvent>("novel-status", (e) => callback(e.payload));
+}
+
+export interface BatchErrorEvent {
+  batchId: string;
+  error: string;
+}
+
+export function onBatchError(
+  callback: (event: BatchErrorEvent) => void
+): Promise<() => void> {
+  return listen<BatchErrorEvent>("batch-error", (e) => callback(e.payload));
 }

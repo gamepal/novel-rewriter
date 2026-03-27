@@ -1,10 +1,19 @@
 import { useState } from "react";
 import { useProcessStore } from "../store/useProcessStore";
+import { useImportStore } from "../store/useImportStore";
+import { exportNovel } from "../api/commands";
 
 export default function Step3Export() {
-  const { chapters, totalPromptTokens, totalCompletionTokens } =
+  const { novelId, chapters, totalPromptTokens, totalCompletionTokens } =
     useProcessStore();
+  const { novels } = useImportStore();
+  const currentNovel = novels[0];
+  const exportFileName = currentNovel?.config?.newTitle
+    ? `${currentNovel.config.newTitle}_改写版.txt`
+    : "改写版.txt";
   const [exportMode, setExportMode] = useState<"all" | "done_only">("all");
+  const [exporting, setExporting] = useState(false);
+  const [exportResult, setExportResult] = useState<string | null>(null);
 
   const doneCount = chapters.filter((c) => c.status === "done").length;
   const reviewCount = chapters.filter((c) => c.status === "review").length;
@@ -17,6 +26,46 @@ export default function Step3Export() {
     .reduce((s, c) => s + c.newWords, 0);
 
   const reviewChapters = chapters.filter((c) => c.status === "review");
+
+  const handleExport = async () => {
+    if (!novelId) return;
+    setExporting(true);
+    setExportResult(null);
+    try {
+      const { save } = await import("@tauri-apps/plugin-dialog");
+      const outputPath = await save({
+        filters: [{ name: "文本文件", extensions: ["txt"] }],
+        defaultPath: exportFileName,
+      });
+      if (!outputPath) {
+        setExporting(false);
+        return;
+      }
+      await exportNovel(novelId, outputPath, exportMode);
+      setExportResult("导出成功");
+    } catch (err) {
+      setExportResult(
+        `导出失败：${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  if (!novelId) {
+    return (
+      <div className="step-page">
+        <h2>步骤 3 · 导出</h2>
+        <div className="empty-guide">
+          <div className="empty-guide-icon">&#128196;</div>
+          <div className="empty-guide-title">暂无可导出的内容</div>
+          <div className="empty-guide-desc">
+            请先在「步骤 2」中完成改写处理，处理完成后回到此页面导出结果。
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="step-page">
@@ -109,12 +158,26 @@ export default function Step3Export() {
       <button
         className="export-btn"
         data-testid="export-btn"
-        onClick={() => {
-          // In production, calls Tauri save dialog + export command
-        }}
+        disabled={exporting || !novelId}
+        onClick={handleExport}
       >
-        导出 .txt 文件
+        {exporting ? "导出中..." : "导出 .txt 文件"}
       </button>
+
+      {exportResult && (
+        <div
+          style={{
+            marginTop: "12px",
+            padding: "8px 12px",
+            borderRadius: "6px",
+            fontSize: "14px",
+            background: exportResult.includes("成功") ? "#d1fae5" : "#fee2e2",
+            color: exportResult.includes("成功") ? "#065f46" : "#991b1b",
+          }}
+        >
+          {exportResult}
+        </div>
+      )}
     </div>
   );
 }

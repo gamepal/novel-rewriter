@@ -102,3 +102,5 @@
 ## P0-N 验收
 
 - [done] T53 | 执行 PRD §12 P0 验收标准，逐条测试，输出报告到 VALIDATION_REPORT.md
+
+E:\Project_Python\novel_rewriter\novel-rewriter\src-tauri\target\release

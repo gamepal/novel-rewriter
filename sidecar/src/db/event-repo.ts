@@ -7,6 +7,7 @@ export type EventType =
   | "chapter_reviewed"
   | "chapter_failed"
   | "chapter_skipped"
+  | "chapter_regen_error"
   | "novel_paused"
   | "novel_resumed"
   | "novel_stopped"

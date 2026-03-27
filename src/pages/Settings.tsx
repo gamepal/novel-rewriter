@@ -5,6 +5,7 @@ import {
   type ProviderName,
   type RewriteLevel,
 } from "../store/useSettingsStore";
+import { testConnection, setConfig } from "../api/commands";
 
 interface SettingsProps {
   onClose: () => void;
@@ -21,39 +22,94 @@ export default function Settings({ onClose }: SettingsProps) {
     setModel,
     setDefaultLevel,
     setTokenBudget,
+    setApiKeyMasked,
   } = useSettingsStore();
 
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const currentProvider = PROVIDERS.find((p) => p.name === provider);
 
-  const handleProviderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setProvider(e.target.value as ProviderName);
+  const handleProviderChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const newProvider = e.target.value as ProviderName;
+    setProvider(newProvider);
+    // Persist provider selection and load its masked key
+    try {
+      await setConfig("selectedProvider", newProvider);
+      const { getAllConfigMasked } = await import("../api/commands");
+      const all = await getAllConfigMasked();
+      const masked = all[`apiKey:${newProvider}`];
+      if (masked && !masked.includes("解密失败")) {
+        setApiKeyMasked(masked);
+      } else {
+        setApiKeyMasked("");
+      }
+    } catch { /* ignore */ }
+    setTestResult(null);
+  };
+
+  const handleSaveApiKey = async () => {
+    if (!apiKeyInput.trim()) return;
+    setSaving(true);
+    try {
+      await setConfig(`apiKey:${provider}`, apiKeyInput.trim());
+      setApiKeyMasked(
+        apiKeyInput.slice(0, 4) + "****" + apiKeyInput.slice(-4)
+      );
+      setTestResult(`Key 已保存（${provider}）`);
+      setApiKeyInput("");
+    } catch (err) {
+      setTestResult(
+        `保存失败：${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleTestConnection = async () => {
+    if (!apiKeyInput.trim() && !apiKeyMasked) {
+      setTestResult("请先输入 API Key");
+      return;
+    }
     setTesting(true);
     setTestResult(null);
     try {
-      // In production, this calls the Tauri invoke command
-      // For now, just simulate
-      await new Promise((r) => setTimeout(r, 500));
-      setTestResult("连接成功");
-    } catch {
-      setTestResult("连接失败");
+      // Always save first before testing, so the key is persisted
+      if (apiKeyInput.trim()) {
+        await setConfig(`apiKey:${provider}`, apiKeyInput.trim());
+        setApiKeyMasked(
+          apiKeyInput.slice(0, 4) + "****" + apiKeyInput.slice(-4)
+        );
+      }
+      const keyToTest = apiKeyInput.trim() || "";
+      const result = await testConnection(provider, keyToTest);
+      if (result.success) {
+        setTestResult("连接成功，Key 已保存");
+        setApiKeyInput("");
+      } else {
+        setTestResult(`连接失败：${result.error ?? "未知错误"}（Key 已保存，可稍后重试）`);
+        if (apiKeyInput.trim()) setApiKeyInput("");
+      }
+    } catch (err) {
+      setTestResult(
+        `连接失败：${err instanceof Error ? err.message : String(err)}`
+      );
     } finally {
       setTesting(false);
     }
   };
 
   return (
-    <div className="settings-overlay">
+    <div className="settings-overlay" onClick={(e) => {
+      if (e.target === e.currentTarget) onClose();
+    }}>
       <div className="settings-panel">
         <div className="settings-header">
           <h2>系统设置</h2>
-          <button className="close-btn" onClick={onClose}>
+          <button className="close-btn" onClick={onClose} aria-label="关闭设置">
             ✕
           </button>
         </div>
@@ -117,8 +173,15 @@ export default function Settings({ onClose }: SettingsProps) {
               />
               <button
                 className="setting-btn"
+                onClick={handleSaveApiKey}
+                disabled={testing || saving || !apiKeyInput.trim()}
+              >
+                {saving ? "保存中..." : "保存"}
+              </button>
+              <button
+                className="setting-btn"
                 onClick={handleTestConnection}
-                disabled={testing}
+                disabled={testing || saving}
                 data-testid="test-connection-btn"
               >
                 {testing ? "测试中..." : "测试连接"}
@@ -126,7 +189,7 @@ export default function Settings({ onClose }: SettingsProps) {
             </div>
             {testResult && (
               <div
-                className={`test-result ${testResult.includes("成功") ? "success" : "error"}`}
+                className={`test-result ${testResult.includes("成功") || testResult.includes("已保存") ? "success" : "error"}`}
               >
                 {testResult}
               </div>
@@ -154,11 +217,13 @@ export default function Settings({ onClose }: SettingsProps) {
             <input
               className="setting-input"
               type="number"
+              min="0"
               placeholder="不限制"
               value={tokenBudget ?? ""}
-              onChange={(e) =>
-                setTokenBudget(e.target.value ? Number(e.target.value) : null)
-              }
+              onChange={(e) => {
+                const val = e.target.value ? Number(e.target.value) : null;
+                setTokenBudget(val !== null && val < 0 ? 0 : val);
+              }}
               data-testid="token-budget-input"
             />
           </div>

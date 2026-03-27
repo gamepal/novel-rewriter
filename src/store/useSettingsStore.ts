@@ -32,8 +32,8 @@ export const PROVIDERS: ProviderInfo[] = [
   {
     name: "kimi",
     displayName: "月之暗面 (Kimi)",
-    models: ["moonshot-v1-32k", "moonshot-v1-128k"],
-    baseUrl: "https://api.moonshot.cn/v1",
+    models: ["kimi-k2.5", "moonshot-v1-32k", "moonshot-v1-128k"],
+    baseUrl: "https://api.moonshot.ai/v1",
   },
 ];
 
@@ -44,12 +44,14 @@ interface SettingsState {
   defaultLevel: RewriteLevel;
   defaultChapterRegex: string;
   tokenBudget: number | null;
+  loaded: boolean;
   setProvider: (provider: ProviderName) => void;
   setModel: (model: string) => void;
   setApiKeyMasked: (masked: string) => void;
   setDefaultLevel: (level: RewriteLevel) => void;
   setDefaultChapterRegex: (regex: string) => void;
   setTokenBudget: (budget: number | null) => void;
+  loadFromBackend: () => Promise<void>;
 }
 
 export const useSettingsStore = create<SettingsState>((set) => ({
@@ -59,6 +61,7 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   defaultLevel: "medium",
   defaultChapterRegex: String.raw`^[\s　]*(第[零〇一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾佰仟\d]+[章节回卷集][\s　]*.*?)$`,
   tokenBudget: null,
+  loaded: false,
   setProvider: (provider) => {
     const info = PROVIDERS.find((p) => p.name === provider);
     set({
@@ -71,4 +74,31 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   setDefaultLevel: (defaultLevel) => set({ defaultLevel }),
   setDefaultChapterRegex: (defaultChapterRegex) => set({ defaultChapterRegex }),
   setTokenBudget: (tokenBudget) => set({ tokenBudget }),
+  loadFromBackend: async () => {
+    try {
+      const { getAllConfigMasked } = await import("../api/commands.js");
+      const allConfig = await getAllConfigMasked();
+      // Find which provider has a saved key
+      const savedProvider = (["deepseek", "anthropic", "qwen", "kimi"] as ProviderName[]).find(
+        (p) => allConfig[`apiKey:${p}`] && !allConfig[`apiKey:${p}`].includes("解密失败")
+      );
+      if (savedProvider) {
+        const info = PROVIDERS.find((p) => p.name === savedProvider);
+        set({
+          provider: savedProvider,
+          model: info?.models[0] ?? "",
+          apiKeyMasked: allConfig[`apiKey:${savedProvider}`] ?? "",
+          loaded: true,
+        });
+      } else {
+        set({ loaded: true });
+      }
+      // Also load other persisted settings
+      if (allConfig["defaultLevel"]) {
+        set({ defaultLevel: allConfig["defaultLevel"] as RewriteLevel });
+      }
+    } catch {
+      set({ loaded: true });
+    }
+  },
 }));

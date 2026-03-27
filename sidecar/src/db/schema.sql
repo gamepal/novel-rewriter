@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS task_events (
   event_type    TEXT NOT NULL
     CHECK (event_type IN (
       'chapter_started','chapter_succeeded','chapter_reviewed',
-      'chapter_failed','chapter_skipped',
+      'chapter_failed','chapter_skipped','chapter_regen_error',
       'novel_paused','novel_resumed','novel_stopped','novel_completed',
       'export_requested'
     )),

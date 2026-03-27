@@ -105,6 +105,10 @@ export class ChapterRepo {
   getDerivedFrom(chapterId: string): string[] {
     const row = this.getById(chapterId);
     if (!row) return [];
-    return JSON.parse(row.derived_from);
+    try {
+      return JSON.parse(row.derived_from);
+    } catch {
+      return [];
+    }
   }
 }

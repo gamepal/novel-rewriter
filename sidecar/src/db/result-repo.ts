@@ -148,7 +148,11 @@ export class ResultRepo {
   getQualityFlags(chapterId: string): QualityFlag[] {
     const row = this.getById(chapterId);
     if (!row) return [];
-    return JSON.parse(row.quality_flags);
+    try {
+      return JSON.parse(row.quality_flags);
+    } catch {
+      return [];
+    }
   }
 
   setPossiblyAffected(chapterId: string, affected: boolean): void {

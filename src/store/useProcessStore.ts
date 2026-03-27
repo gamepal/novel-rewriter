@@ -21,6 +21,7 @@ export interface ChapterInfo {
 export type NovelProcessStatus =
   | "queued"
   | "processing"
+  | "reprocessing"
   | "paused_user"
   | "paused_ratelimit"
   | "paused_ratelimit_daily"

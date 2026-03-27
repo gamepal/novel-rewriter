@@ -6,7 +6,7 @@ import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "crypt
  * All keys starting with "apiKey" are considered sensitive.
  */
 function isSensitive(key: string): boolean {
-  return key === "apiKey" || key.startsWith("apiKey:");
+  return key === "apiKey" || key.startsWith("apiKey:") || key.startsWith("apiKey_");
 }
 
 const ALGORITHM = "aes-256-gcm";
@@ -68,7 +68,11 @@ export class ConfigRepo {
       .get(key) as { value: string } | undefined;
     if (!row) return undefined;
     if (isSensitive(key)) {
-      return decrypt(row.value, this.passphrase);
+      try {
+        return decrypt(row.value, this.passphrase);
+      } catch {
+        return undefined;
+      }
     }
     return row.value;
   }
@@ -128,8 +132,12 @@ export class ConfigRepo {
     const result: Record<string, string> = {};
     for (const row of rows) {
       if (isSensitive(row.key)) {
-        const decrypted = decrypt(row.value, this.passphrase);
-        result[row.key] = maskValue(decrypted);
+        try {
+          const decrypted = decrypt(row.value, this.passphrase);
+          result[row.key] = maskValue(decrypted);
+        } catch {
+          result[row.key] = "****（解密失败）";
+        }
       } else {
         result[row.key] = row.value;
       }

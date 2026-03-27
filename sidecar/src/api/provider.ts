@@ -163,47 +163,85 @@ export async function callProvider(
   }
 
   const fetchFn = customFetch ?? globalThis.fetch;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), HTTP_TIMEOUT);
+  const bodyStr = JSON.stringify(body);
 
-  try {
-    const response = await fetchFn(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+  // Retry network-level errors (fetch failed, DNS, TLS) up to 3 times
+  const MAX_NETWORK_RETRIES = 3;
+  for (let attempt = 0; attempt <= MAX_NETWORK_RETRIES; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), HTTP_TIMEOUT);
 
-    clearTimeout(timer);
+    try {
+      const response = await fetchFn(url, {
+        method: "POST",
+        headers,
+        body: bodyStr,
+        signal: controller.signal,
+      });
 
-    if (!response.ok) {
-      let errorBody: any = {};
-      try {
-        errorBody = await response.json();
-      } catch {
-        // ignore parse error
+      clearTimeout(timer);
+
+      if (!response.ok) {
+        let errorBody: any = {};
+        try {
+          errorBody = await response.json();
+        } catch {
+          try {
+            const text = await response.text();
+            errorBody = { message: text || `HTTP ${response.status}` };
+          } catch {
+            errorBody = { message: `HTTP ${response.status}` };
+          }
+        }
+
+        const apiError: ApiError = {
+          status: response.status,
+          message:
+            errorBody?.error?.message ??
+            errorBody?.message ??
+            `HTTP ${response.status}`,
+          type: errorBody?.error?.type ?? undefined,
+          raw: errorBody,
+        };
+
+        throw new ApiCallError(response.status, apiError);
       }
 
-      const apiError: ApiError = {
-        status: response.status,
-        message:
-          errorBody?.error?.message ??
-          errorBody?.message ??
-          `HTTP ${response.status}`,
-        type: errorBody?.error?.type ?? undefined,
-        raw: errorBody,
-      };
+      const data = await response.json();
+      return isAnthropic
+        ? parseAnthropicResponse(data)
+        : parseOpenAIResponse(data);
+    } catch (err) {
+      clearTimeout(timer);
 
-      throw new ApiCallError(response.status, apiError);
+      // If it's an API-level error (HTTP response received), don't retry at network level
+      if (err instanceof ApiCallError) {
+        throw err;
+      }
+
+      // Network-level error (fetch failed, DNS, TLS, timeout)
+      const cause = (err as any)?.cause;
+      const detail = cause?.message ?? cause?.code ?? "";
+      const msg = `网络错误: ${(err as Error).message}${detail ? ` (${detail})` : ""} [${url}]`;
+
+      if (attempt < MAX_NETWORK_RETRIES) {
+        console.error(`[provider] ${msg}, 重试 ${attempt + 1}/${MAX_NETWORK_RETRIES}...`);
+        // Wait before retry: 1s, 2s, 3s
+        await new Promise((r) => setTimeout(r, (attempt + 1) * 1000));
+        continue;
+      }
+
+      // All retries exhausted
+      throw new ApiCallError(0, {
+        status: 0,
+        message: msg,
+        type: "network_error",
+      });
     }
-
-    const data = await response.json();
-    return isAnthropic
-      ? parseAnthropicResponse(data)
-      : parseOpenAIResponse(data);
-  } finally {
-    clearTimeout(timer);
   }
+
+  // Should never reach here
+  throw new Error("Unexpected: retry loop exited without result");
 }
 
 /**
