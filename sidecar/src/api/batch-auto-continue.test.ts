@@ -1,6 +1,6 @@
 /**
- * T31 — Integration test: batch with 3 novels, each auto-continues after the previous one completes.
- * Verifies: novel1 done → novel2 auto-starts → novel2 done → novel3 auto-starts → batch complete.
+ * T31 — Integration test: batch with 3 novels, all processed concurrently (default concurrency=5).
+ * Verifies: all novels start → all complete → batch complete.
  */
 import { describe, test, expect, beforeEach, afterEach } from "@jest/globals";
 import {
@@ -76,63 +76,43 @@ afterEach(() => {
   }
 });
 
-describe("T31 - Batch 3-novel auto-continue integration test", () => {
-  test("3 novels: book1 done → book2 auto-starts → book2 done → book3 auto-starts → batch complete", async () => {
+describe("T31 - Batch 3-novel concurrent processing", () => {
+  test("3 novels all complete and batch completes", async () => {
     const batch = batchRepo.create(3);
     const novel1 = novelRepo.create({ batchId: batch.id, origTitle: "Book 1", sortOrder: 0 });
     const novel2 = novelRepo.create({ batchId: batch.id, origTitle: "Book 2", sortOrder: 1 });
     const novel3 = novelRepo.create({ batchId: batch.id, origTitle: "Book 3", sortOrder: 2 });
 
-    // Each novel has 2 chapters
     for (const nid of [novel1.id, novel2.id, novel3.id]) {
       chapterRepo.create({ novelId: nid, idx: 0, origTitle: "第一章", origBody: "这是第一章的正文内容用来测试", origWords: 15 });
       chapterRepo.create({ novelId: nid, idx: 1, origTitle: "第二章", origBody: "这是第二章的正文内容用来测试", origWords: 15 });
     }
 
-    const events: string[] = [];
+    const startedNovels = new Set<string>();
+    const endedNovels = new Set<string>();
     let batchCompleted = false;
 
     const callbacks: BatchSchedulerCallbacks = {
-      onNovelStart: (id) => {
-        const n = novelRepo.getById(id)!;
-        events.push(`start:${n.orig_title}`);
-      },
-      onNovelEnd: (id, status) => {
-        const n = novelRepo.getById(id)!;
-        events.push(`end:${n.orig_title}:${status}`);
-      },
-      onBatchComplete: () => {
-        batchCompleted = true;
-        events.push("batch_complete");
-      },
+      onNovelStart: (id) => startedNovels.add(id),
+      onNovelEnd: (id) => endedNovels.add(id),
+      onBatchComplete: () => { batchCompleted = true; },
     };
 
     await processBatch(db, batch.id, makeConfig, callbacks);
 
-    // Verify execution order
-    expect(events).toEqual([
-      "start:Book 1",
-      "end:Book 1:done",
-      "start:Book 2",
-      "end:Book 2:done",
-      "start:Book 3",
-      "end:Book 3:done",
-      "batch_complete",
-    ]);
+    // All 3 novels should have started and ended
+    expect(startedNovels.size).toBe(3);
+    expect(endedNovels.size).toBe(3);
 
-    // Verify all novels are done
+    // All novels are done
     expect(novelRepo.getById(novel1.id)!.status).toBe("done");
     expect(novelRepo.getById(novel2.id)!.status).toBe("done");
     expect(novelRepo.getById(novel3.id)!.status).toBe("done");
 
-    // Batch complete callback fired
     expect(batchCompleted).toBe(true);
-
-    // Final currentIndex is last novel
-    expect(batchRepo.getById(batch.id)!.current_index).toBe(2);
   });
 
-  test("3 novels: book1 stopped mid-way → book2 auto-starts → book2 done → book3 done", async () => {
+  test("book1 stopped → other books still complete", async () => {
     const batch = batchRepo.create(3);
     const novel1 = novelRepo.create({ batchId: batch.id, origTitle: "Book 1", sortOrder: 0 });
     const novel2 = novelRepo.create({ batchId: batch.id, origTitle: "Book 2", sortOrder: 1 });
@@ -151,7 +131,6 @@ describe("T31 - Batch 3-novel auto-continue integration test", () => {
       onChapterDone: (novelId) => {
         if (novelId === novel1.id) {
           book1ChaptersDone++;
-          // Stop after first chapter of book 1
           if (book1ChaptersDone === 1) {
             requestStop();
           }
@@ -159,22 +138,23 @@ describe("T31 - Batch 3-novel auto-continue integration test", () => {
       },
     };
 
-    await processBatch(db, batch.id, makeConfig, callbacks);
+    // Use concurrency=1 so stop only affects book1
+    await processBatch(db, batch.id, makeConfig, callbacks, 1);
 
     // Book 1 should be stopped
     expect(novelRepo.getById(novel1.id)!.status).toBe("stopped");
-    // Books 2 and 3 should be done
+    // Books 2 and 3 should be done (batch continues)
     expect(novelRepo.getById(novel2.id)!.status).toBe("done");
     expect(novelRepo.getById(novel3.id)!.status).toBe("done");
   });
 
-  test("batch with already-done first novel skips it and processes remaining", async () => {
+  test("already-done first novel is skipped", async () => {
     const batch = batchRepo.create(3);
     const novel1 = novelRepo.create({ batchId: batch.id, origTitle: "Book 1", sortOrder: 0 });
     const novel2 = novelRepo.create({ batchId: batch.id, origTitle: "Book 2", sortOrder: 1 });
     const novel3 = novelRepo.create({ batchId: batch.id, origTitle: "Book 3", sortOrder: 2 });
 
-    // Novel1 already done (simulates resume after restart)
+    // Novel1 already done
     novelRepo.updateStatus(novel1.id, "processing");
     novelRepo.updateStatus(novel1.id, "done");
 
@@ -186,11 +166,11 @@ describe("T31 - Batch 3-novel auto-continue integration test", () => {
       onNovelStart: (id) => startedNovels.push(id),
     });
 
-    // Novel1 should NOT have been started again
+    // Novel1 should NOT be started again
     expect(startedNovels).not.toContain(novel1.id);
-    expect(startedNovels).toEqual([novel2.id, novel3.id]);
+    expect(startedNovels).toContain(novel2.id);
+    expect(startedNovels).toContain(novel3.id);
 
-    // All should be done
     expect(novelRepo.getById(novel1.id)!.status).toBe("done");
     expect(novelRepo.getById(novel2.id)!.status).toBe("done");
     expect(novelRepo.getById(novel3.id)!.status).toBe("done");

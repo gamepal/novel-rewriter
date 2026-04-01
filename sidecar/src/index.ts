@@ -347,7 +347,8 @@ async function handleCommand(
             break;
           }
         }
-        processBatch(db, startBatchId, buildConfigForNovel, batchCallbacks)
+        const batchConcurrency = Number(configRepo.get("batchConcurrency") ?? "5");
+        processBatch(db, startBatchId, buildConfigForNovel, batchCallbacks, batchConcurrency)
           .catch((err) => {
             const msg = err instanceof Error ? err.message : String(err);
             console.error("[sidecar] Batch error:", msg);
@@ -387,11 +388,13 @@ async function handleCommand(
 
           // Re-trigger batch processing if not already running
           if (!getActiveBatchId()) {
+            const resumeConcurrency = Number(configRepo.get("batchConcurrency") ?? "5");
             processBatch(
               db,
               resumeNovel.batch_id,
               buildConfigForNovel,
-              batchCallbacks
+              batchCallbacks,
+              resumeConcurrency
             ).catch((err) => {
               console.error("[sidecar] Resume batch error:", err);
             });

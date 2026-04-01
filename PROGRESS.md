@@ -2,16 +2,16 @@
 
 ## 当前状态
 
-最后完成任务：T61（供应商适配测试）
-下一个待执行：T62（调度器重构）
+最后完成任务：T63（批次调度集成测试）
+下一个待执行：T64（章节级检查点）
 阻塞数量：0
 
 ## 待完成任务（v4.6 增量，T60–T82）
 
 - [done] T60 · 移除 Anthropic 供应商
 - [done] T61 · 供应商适配测试
-- [ ] T62 · 调度器重构（串行+全并发）
-- [ ] T63 · 批次调度集成测试
+- [done] T62 · 调度器重构（串行+全并发）
+- [done] T63 · 批次调度集成测试
 - [ ] T64 · 章节级检查点
 - [ ] T65 · 断点续传测试
 - [ ] T66 · review → review_final 全局替换
@@ -36,3 +36,5 @@
 
 - T60 [done] 移除 Anthropic 供应商：types/provider/error-classifier/chapter-processor/prompt-builder/index/前端 store 全部清除，cacheControl 字段移除
 - T61 [done] 更新全部测试文件（17个），272 tests 全部通过
+- T62 [done] 调度器重构：processNovelSerial 提取单本串行逻辑，processBatch 改为 Promise pool 并发（默认5），batchConcurrency 参数可配置1-5
+- T63 [done] 7个新集成测试覆盖：5本全并发、单本串行、stop不中断其余本、batchConcurrency=1串行模式，全部424 tests通过

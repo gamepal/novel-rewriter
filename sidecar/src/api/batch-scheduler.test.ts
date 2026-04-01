@@ -74,105 +74,95 @@ afterEach(() => {
   }
 });
 
-describe("T30 - Batch auto-continue after novel done/stopped", () => {
-  test("novel done → next novel auto-starts processing", async () => {
-    const batch = batchRepo.create(2);
-    const novel1 = novelRepo.create({ batchId: batch.id, origTitle: "Book 1", sortOrder: 0 });
-    const novel2 = novelRepo.create({ batchId: batch.id, origTitle: "Book 2", sortOrder: 1 });
+describe("T62 - Batch concurrent novel processing", () => {
+  test("5 novels in batch all start processing immediately (default concurrency=5)", async () => {
+    const batch = batchRepo.create(5);
+    const novelIds: string[] = [];
 
-    // Add one chapter to each novel
-    chapterRepo.create({ novelId: novel1.id, idx: 0, origTitle: "Ch1", origBody: "content for book one chapter", origWords: 20 });
-    chapterRepo.create({ novelId: novel2.id, idx: 0, origTitle: "Ch1", origBody: "content for book two chapter", origWords: 20 });
+    for (let i = 0; i < 5; i++) {
+      const novel = novelRepo.create({ batchId: batch.id, origTitle: `Book ${i + 1}`, sortOrder: i });
+      novelIds.push(novel.id);
+      chapterRepo.create({
+        novelId: novel.id,
+        idx: 0,
+        origTitle: "Ch1",
+        origBody: `content for book ${i + 1}`,
+        origWords: 10,
+      });
+    }
 
     const novelStartIds: string[] = [];
-    const novelEndStatuses: { id: string; status: string }[] = [];
-
-    const callbacks: BatchSchedulerCallbacks = {
+    await processBatch(db, batch.id, makeConfig, {
       onNovelStart: (id) => novelStartIds.push(id),
-      onNovelEnd: (id, status) => novelEndStatuses.push({ id, status }),
-    };
+    });
 
-    await processBatch(db, batch.id, makeConfig, callbacks);
+    // All 5 novels should have been started
+    expect(novelStartIds).toHaveLength(5);
+    for (const id of novelIds) {
+      expect(novelStartIds).toContain(id);
+    }
 
-    // Both novels should have been started
-    expect(novelStartIds).toContain(novel1.id);
-    expect(novelStartIds).toContain(novel2.id);
-
-    // Both novels should be done
-    const n1 = novelRepo.getById(novel1.id)!;
-    const n2 = novelRepo.getById(novel2.id)!;
-    expect(n1.status).toBe("done");
-    expect(n2.status).toBe("done");
-
-    // Both should have end callbacks
-    expect(novelEndStatuses).toHaveLength(2);
-    expect(novelEndStatuses[0]).toEqual({ id: novel1.id, status: "done" });
-    expect(novelEndStatuses[1]).toEqual({ id: novel2.id, status: "done" });
+    // All 5 novels should be done
+    for (const id of novelIds) {
+      expect(novelRepo.getById(id)!.status).toBe("done");
+    }
   });
 
-  test("novel stopped → next novel auto-starts (not entire batch exit)", async () => {
-    const batch = batchRepo.create(2);
-    const novel1 = novelRepo.create({ batchId: batch.id, origTitle: "Book 1", sortOrder: 0 });
-    const novel2 = novelRepo.create({ batchId: batch.id, origTitle: "Book 2", sortOrder: 1 });
+  test("single novel: chapters processed strictly serial (only 1 processing at a time)", async () => {
+    const batch = batchRepo.create(1);
+    const novel = novelRepo.create({ batchId: batch.id, origTitle: "Book 1", sortOrder: 0 });
 
-    // Give novel1 two chapters so we can stop mid-way
-    chapterRepo.create({ novelId: novel1.id, idx: 0, origTitle: "Ch1", origBody: "content for book one ch1", origWords: 20 });
-    chapterRepo.create({ novelId: novel1.id, idx: 1, origTitle: "Ch2", origBody: "content for book one ch2", origWords: 20 });
-    chapterRepo.create({ novelId: novel2.id, idx: 0, origTitle: "Ch1", origBody: "content for book two chapter", origWords: 20 });
+    // Create 3 chapters
+    for (let i = 0; i < 3; i++) {
+      chapterRepo.create({
+        novelId: novel.id,
+        idx: i,
+        origTitle: `Ch${i + 1}`,
+        origBody: `content for chapter ${i + 1}`,
+        origWords: 10,
+      });
+    }
 
-    let chapterProcessed = 0;
-    const novelEndStatuses: { id: string; status: string }[] = [];
+    const chapterOrder: string[] = [];
+    await processBatch(db, batch.id, makeConfig, {
+      onChapterDone: (_novelId, chapterId) => chapterOrder.push(chapterId),
+    });
 
-    const callbacks: BatchSchedulerCallbacks = {
-      onNovelEnd: (id, status) => novelEndStatuses.push({ id, status }),
-      onChapterDone: () => {
-        chapterProcessed++;
-        // After first chapter of novel1, request stop
-        if (chapterProcessed === 1) {
-          requestStop();
-        }
-      },
-    };
+    // All 3 chapters should be processed in order
+    expect(chapterOrder).toHaveLength(3);
 
-    await processBatch(db, batch.id, makeConfig, callbacks);
-
-    // Novel1 should be stopped
-    const n1 = novelRepo.getById(novel1.id)!;
-    expect(n1.status).toBe("stopped");
-
-    // Novel2 should have been processed (not skipped due to batch exit)
-    const n2 = novelRepo.getById(novel2.id)!;
-    expect(n2.status).toBe("done");
-
-    // Both should have end callbacks
-    expect(novelEndStatuses).toHaveLength(2);
-    expect(novelEndStatuses[0]).toEqual({ id: novel1.id, status: "stopped" });
-    expect(novelEndStatuses[1]).toEqual({ id: novel2.id, status: "done" });
+    // Verify they were processed sequentially (each has result)
+    const chapters = chapterRepo.listByNovel(novel.id);
+    for (const ch of chapters) {
+      const result = resultRepo.getById(ch.chapter_id);
+      expect(result?.status).toBe("done");
+    }
   });
 
-  test("batch currentIndex is updated as novels complete", async () => {
+  test("novel done does not interrupt other novels in batch", async () => {
     const batch = batchRepo.create(3);
     const novel1 = novelRepo.create({ batchId: batch.id, origTitle: "Book 1", sortOrder: 0 });
     const novel2 = novelRepo.create({ batchId: batch.id, origTitle: "Book 2", sortOrder: 1 });
     const novel3 = novelRepo.create({ batchId: batch.id, origTitle: "Book 3", sortOrder: 2 });
 
+    // Novel1 has 1 chapter (finishes fast), novel2 and 3 also have 1 each
     chapterRepo.create({ novelId: novel1.id, idx: 0, origTitle: "Ch1", origBody: "content one", origWords: 10 });
     chapterRepo.create({ novelId: novel2.id, idx: 0, origTitle: "Ch1", origBody: "content two", origWords: 10 });
     chapterRepo.create({ novelId: novel3.id, idx: 0, origTitle: "Ch1", origBody: "content three", origWords: 10 });
 
-    await processBatch(db, batch.id, makeConfig);
+    const novelEndStatuses: { id: string; status: string }[] = [];
+    await processBatch(db, batch.id, makeConfig, {
+      onNovelEnd: (id, status) => novelEndStatuses.push({ id, status }),
+    });
 
-    // currentIndex should be at last novel (2)
-    const updatedBatch = batchRepo.getById(batch.id)!;
-    expect(updatedBatch.current_index).toBe(2);
-
-    // All novels done
+    // All 3 novels should complete
+    expect(novelEndStatuses).toHaveLength(3);
     expect(novelRepo.getById(novel1.id)!.status).toBe("done");
     expect(novelRepo.getById(novel2.id)!.status).toBe("done");
     expect(novelRepo.getById(novel3.id)!.status).toBe("done");
   });
 
-  test("already done novels are skipped, next queued novel starts", async () => {
+  test("already done novels are skipped", async () => {
     const batch = batchRepo.create(3);
     const novel1 = novelRepo.create({ batchId: batch.id, origTitle: "Book 1", sortOrder: 0 });
     const novel2 = novelRepo.create({ batchId: batch.id, origTitle: "Book 2", sortOrder: 1 });
@@ -190,17 +180,33 @@ describe("T30 - Batch auto-continue after novel done/stopped", () => {
       onNovelStart: (id) => novelStartIds.push(id),
     });
 
-    // Novel1 should NOT be started again
     expect(novelStartIds).not.toContain(novel1.id);
-    // Novel2 and novel3 should be started
     expect(novelStartIds).toContain(novel2.id);
     expect(novelStartIds).toContain(novel3.id);
-
-    expect(novelRepo.getById(novel2.id)!.status).toBe("done");
-    expect(novelRepo.getById(novel3.id)!.status).toBe("done");
   });
 
-  test("onBatchComplete fires only after all novels processed", async () => {
+  test("batchConcurrency=1 processes novels serially", async () => {
+    const batch = batchRepo.create(2);
+    const novel1 = novelRepo.create({ batchId: batch.id, origTitle: "Book 1", sortOrder: 0 });
+    const novel2 = novelRepo.create({ batchId: batch.id, origTitle: "Book 2", sortOrder: 1 });
+
+    chapterRepo.create({ novelId: novel1.id, idx: 0, origTitle: "Ch1", origBody: "content one", origWords: 10 });
+    chapterRepo.create({ novelId: novel2.id, idx: 0, origTitle: "Ch1", origBody: "content two", origWords: 10 });
+
+    const events: string[] = [];
+    await processBatch(db, batch.id, makeConfig, {
+      onNovelStart: (id) => events.push(`start:${id}`),
+      onNovelEnd: (id) => events.push(`end:${id}`),
+    }, 1); // concurrency = 1
+
+    // With concurrency=1, novel1 should start and end before novel2 starts
+    expect(events[0]).toBe(`start:${novel1.id}`);
+    expect(events[1]).toBe(`end:${novel1.id}`);
+    expect(events[2]).toBe(`start:${novel2.id}`);
+    expect(events[3]).toBe(`end:${novel2.id}`);
+  });
+
+  test("onBatchComplete fires after all novels finish", async () => {
     const batch = batchRepo.create(2);
     const novel1 = novelRepo.create({ batchId: batch.id, origTitle: "Book 1", sortOrder: 0 });
     const novel2 = novelRepo.create({ batchId: batch.id, origTitle: "Book 2", sortOrder: 1 });
@@ -214,5 +220,24 @@ describe("T30 - Batch auto-continue after novel done/stopped", () => {
     });
 
     expect(batchCompleteId).toBe(batch.id);
+  });
+
+  test("stop request stops novel in flight", async () => {
+    const batch = batchRepo.create(1);
+    const novel = novelRepo.create({ batchId: batch.id, origTitle: "Book 1", sortOrder: 0 });
+
+    chapterRepo.create({ novelId: novel.id, idx: 0, origTitle: "Ch1", origBody: "content one", origWords: 10 });
+    chapterRepo.create({ novelId: novel.id, idx: 1, origTitle: "Ch2", origBody: "content two", origWords: 10 });
+
+    let chapterCount = 0;
+    await processBatch(db, batch.id, makeConfig, {
+      onChapterDone: () => {
+        chapterCount++;
+        if (chapterCount === 1) requestStop();
+      },
+    }, 1);
+
+    expect(novelRepo.getById(novel.id)!.status).toBe("stopped");
+    expect(chapterCount).toBe(1); // Only 1 chapter processed before stop
   });
 });

@@ -99,25 +99,25 @@ function mockConfigBuilder(_novelId: string): ChapterProcessorConfig {
   };
 }
 
-describe("IT-02 批次串行调度", () => {
-  test("TC-IT-02-01 批次内按书串行处理", async () => {
+describe("IT-02 批次调度", () => {
+  test("TC-IT-02-01 批次内按书并发处理（默认并发5）", async () => {
     const { batch, novels } = createBatchWithBooks(2, 2);
-    const processingOrder: string[] = [];
+    const novelStartIds: string[] = [];
 
     await processBatch(db, batch.id, mockConfigBuilder, {
-      onNovelStart: (novelId) => processingOrder.push(`start:${novelId}`),
-      onNovelEnd: (novelId) => processingOrder.push(`end:${novelId}`),
+      onNovelStart: (novelId) => novelStartIds.push(novelId),
     });
 
-    // BookA should start and end before BookB starts
-    const startA = processingOrder.indexOf(`start:${novels[0].novel.id}`);
-    const endA = processingOrder.indexOf(`end:${novels[0].novel.id}`);
-    const startB = processingOrder.indexOf(`start:${novels[1].novel.id}`);
-    expect(startA).toBeLessThan(endA);
-    expect(endA).toBeLessThan(startB);
+    // Both books should start
+    expect(novelStartIds).toContain(novels[0].novel.id);
+    expect(novelStartIds).toContain(novels[1].novel.id);
+
+    // Both books done
+    expect(novelRepo.getById(novels[0].novel.id)?.status).toBe("done");
+    expect(novelRepo.getById(novels[1].novel.id)?.status).toBe("done");
   }, 30000);
 
-  test("TC-IT-02-02 单本完成后自动开始下一本", async () => {
+  test("TC-IT-02-02 所有本完成", async () => {
     const { batch, novels } = createBatchWithBooks(2, 1);
 
     await processBatch(db, batch.id, mockConfigBuilder);

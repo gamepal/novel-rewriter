@@ -1,7 +1,8 @@
 /**
- * Batch serial scheduler per PRD.
- * Processes novels within a batch strictly serially (no cross-book interleaving).
- * Within a novel, processes chapters in order.
+ * Batch scheduler per PRD v4.6.
+ * - Single novel: chapters strictly serial (quality-first, no chapter concurrency)
+ * - Batch: novels run concurrently (default 5, configurable 1-5)
+ * - Each novel is an independent serial pipeline
  */
 
 import type Database from "better-sqlite3";
@@ -45,19 +46,166 @@ export function getActiveBatchId(): string | null {
 }
 
 /**
- * Process a batch of novels serially.
+ * Process a single novel's chapters strictly serially.
+ * Returns the novel's final status.
+ */
+async function processNovelSerial(
+  db: Database.Database,
+  novelId: string,
+  batchId: string,
+  config: ChapterProcessorConfig,
+  callbacks?: BatchSchedulerCallbacks
+): Promise<NovelStatus> {
+  const novelRepo = new NovelRepo(db);
+  const chapterRepo = new ChapterRepo(db);
+  const eventRepo = new EventRepo(db);
+  const resultRepo = new ResultRepo(db);
+
+  const novel = novelRepo.getById(novelId);
+  if (!novel) return "stopped";
+
+  // Start processing
+  if (novel.status === "queued") {
+    novelRepo.updateStatus(novelId, "processing");
+  }
+
+  callbacks?.onNovelStart?.(novelId);
+
+  const chapters = chapterRepo.listByNovel(novelId);
+
+  for (const chapter of chapters) {
+    // Pre-check token budget
+    const preCheckNovel = novelRepo.getById(novelId);
+    if (
+      preCheckNovel?.token_budget &&
+      preCheckNovel.total_prompt_tokens + preCheckNovel.total_completion_tokens >=
+        preCheckNovel.token_budget
+    ) {
+      novelRepo.updateStatus(novelId, "paused_budget");
+      eventRepo.create({
+        novelTaskId: novelId,
+        eventType: "novel_paused",
+        meta: {
+          reason: "budget_exceeded_precheck",
+          totalTokens:
+            preCheckNovel.total_prompt_tokens +
+            preCheckNovel.total_completion_tokens,
+          budget: preCheckNovel.token_budget,
+        },
+      });
+      callbacks?.onPause?.(novelId, "paused_budget");
+      return "paused_budget";
+    }
+
+    // Check stop request — stop this novel but allow batch to continue others
+    if (stopRequested) {
+      stopRequested = false; // Reset so other novels in batch can proceed
+      novelRepo.updateStatus(novelId, "stopping");
+      novelRepo.updateStatus(novelId, "stopped");
+      eventRepo.create({
+        novelTaskId: novelId,
+        eventType: "novel_stopped",
+      });
+      callbacks?.onNovelEnd?.(novelId, "stopped");
+      return "stopped";
+    }
+
+    // Check if novel was externally paused (e.g., user pause)
+    const currentNovel = novelRepo.getById(novelId);
+    if (currentNovel && currentNovel.status.startsWith("paused_")) {
+      callbacks?.onPause?.(novelId, currentNovel.status as NovelStatus);
+      return currentNovel.status as NovelStatus;
+    }
+
+    // Process the chapter
+    const result = await processChapter(db, novelId, chapter.chapter_id, config);
+    callbacks?.onChapterDone?.(novelId, chapter.chapter_id, result);
+
+    // Handle pause signals
+    if (result.outcome === "paused") {
+      const pauseStatus = ("status" in result ? result.status : "paused_error") as NovelStatus;
+      try {
+        const cn = novelRepo.getById(novelId);
+        if (!cn) return "stopped";
+        validateNovelTransition(cn.status, pauseStatus);
+        novelRepo.updateStatus(novelId, pauseStatus);
+      } catch {
+        novelRepo.updateStatus(novelId, "paused_error");
+      }
+      eventRepo.create({
+        novelTaskId: novelId,
+        eventType: "novel_paused",
+        meta: { status: pauseStatus },
+      });
+      callbacks?.onPause?.(novelId, pauseStatus);
+      return pauseStatus;
+    }
+
+    // Circuit breaker: consecutive errors
+    if (result.outcome === "error") {
+      const count = novelRepo.incrementConsecutiveErrorCount(novelId);
+      if (count >= 5) {
+        novelRepo.updateStatus(novelId, "paused_error");
+        eventRepo.create({
+          novelTaskId: novelId,
+          eventType: "novel_paused",
+          meta: { reason: "consecutive_errors", count },
+        });
+        callbacks?.onPause?.(novelId, "paused_error");
+        return "paused_error";
+      }
+    } else if (result.outcome === "done" || result.outcome === "review" || result.outcome === "skipped") {
+      novelRepo.resetConsecutiveErrorCount(novelId);
+    }
+
+    // Post-check token budget
+    const updatedNovel = novelRepo.getById(novelId);
+    if (!updatedNovel) return "stopped";
+    if (
+      updatedNovel.token_budget &&
+      updatedNovel.total_prompt_tokens + updatedNovel.total_completion_tokens >=
+        updatedNovel.token_budget
+    ) {
+      novelRepo.updateStatus(novelId, "paused_budget");
+      eventRepo.create({
+        novelTaskId: novelId,
+        eventType: "novel_paused",
+        meta: {
+          reason: "budget_exceeded",
+          totalTokens:
+            updatedNovel.total_prompt_tokens +
+            updatedNovel.total_completion_tokens,
+          budget: updatedNovel.token_budget,
+        },
+      });
+      callbacks?.onPause?.(novelId, "paused_budget");
+      return "paused_budget";
+    }
+  }
+
+  // All chapters done
+  novelRepo.updateStatus(novelId, "done");
+  eventRepo.create({
+    novelTaskId: novelId,
+    eventType: "novel_completed",
+  });
+  callbacks?.onNovelEnd?.(novelId, "done");
+  return "done";
+}
+
+/**
+ * Process a batch with concurrent novels.
+ * @param batchConcurrency Max concurrent novels (1-5, default 5)
  */
 export async function processBatch(
   db: Database.Database,
   batchId: string,
   configBuilder: (novelId: string) => ChapterProcessorConfig,
-  callbacks?: BatchSchedulerCallbacks
+  callbacks?: BatchSchedulerCallbacks,
+  batchConcurrency: number = 5
 ): Promise<void> {
   const batchRepo = new BatchRepo(db);
   const novelRepo = new NovelRepo(db);
-  const chapterRepo = new ChapterRepo(db);
-  const eventRepo = new EventRepo(db);
-  const resultRepo = new ResultRepo(db);
 
   if (activeBatchId === batchId) {
     throw new Error(`Batch ${batchId} is already being processed`);
@@ -67,176 +215,56 @@ export async function processBatch(
   activeBatchId = batchId;
 
   try {
+    const batch = batchRepo.getById(batchId);
+    if (!batch) throw new Error(`Batch ${batchId} not found`);
 
-  const batch = batchRepo.getById(batchId);
-  if (!batch) throw new Error(`Batch ${batchId} not found`);
+    const novels = novelRepo.listByBatch(batchId);
+    const concurrency = Math.max(1, Math.min(5, batchConcurrency));
 
-  const novels = novelRepo.listByBatch(batchId);
+    // Filter novels that can be processed
+    const processable = novels.filter(
+      (n) => n.status === "queued" || n.status === "processing" || n.status === "reprocessing"
+    );
 
-  for (let i = 0; i < novels.length; i++) {
-    const novel = novels[i];
-
-    // Skip novels that are already done or stopped
-    if (novel.status === "done" || novel.status === "stopped") {
-      continue;
+    // Set all processable novels to processing immediately
+    for (const novel of processable) {
+      if (novel.status === "queued") {
+        novelRepo.updateStatus(novel.id, "processing");
+      }
     }
 
-    // Skip novels that are not in a startable state
-    if (novel.status !== "queued" && novel.status !== "processing" && novel.status !== "reprocessing") {
-      continue;
-    }
+    // Process novels concurrently with a pool
+    const executing = new Set<Promise<void>>();
 
-    // Start processing this novel
-    if (novel.status === "queued") {
-      novelRepo.updateStatus(novel.id, "processing");
-    }
+    for (const novel of processable) {
+      const config = configBuilder(novel.id);
 
-    callbacks?.onNovelStart?.(novel.id);
-    batchRepo.updateCurrentIndex(batchId, i);
-
-    const chapters = chapterRepo.listByNovel(novel.id);
-    const config = configBuilder(novel.id);
-
-    let consecutiveErrors = 0;
-    let novelPaused = false;
-
-    for (const chapter of chapters) {
-      // Pre-check token budget before processing
-      const preCheckNovel = novelRepo.getById(novel.id);
-      if (
-        preCheckNovel?.token_budget &&
-        preCheckNovel.total_prompt_tokens + preCheckNovel.total_completion_tokens >=
-          preCheckNovel.token_budget
-      ) {
-        novelRepo.updateStatus(novel.id, "paused_budget");
-        eventRepo.create({
-          novelTaskId: novel.id,
-          eventType: "novel_paused",
-          meta: {
-            reason: "budget_exceeded_precheck",
-            totalTokens:
-              preCheckNovel.total_prompt_tokens +
-              preCheckNovel.total_completion_tokens,
-            budget: preCheckNovel.token_budget,
-          },
+      const task = processNovelSerial(db, novel.id, batchId, config, callbacks)
+        .then((status) => {
+          // Update batch index based on completion order
+          const allNovels = novelRepo.listByBatch(batchId);
+          const idx = allNovels.findIndex((n) => n.id === novel.id);
+          if (idx >= 0) {
+            batchRepo.updateCurrentIndex(batchId, idx);
+          }
+        })
+        .catch((err) => {
+          console.error(`[batch-scheduler] Novel ${novel.id} error:`, err);
         });
-        callbacks?.onPause?.(novel.id, "paused_budget");
-        novelPaused = true;
-        break;
-      }
 
-      // Check stop request — stop current novel but continue batch
-      if (stopRequested) {
-        novelRepo.updateStatus(novel.id, "stopping");
-        novelRepo.updateStatus(novel.id, "stopped");
-        eventRepo.create({
-          novelTaskId: novel.id,
-          eventType: "novel_stopped",
-        });
-        callbacks?.onNovelEnd?.(novel.id, "stopped");
-        resetStop(); // Reset so next novel can proceed
-        novelPaused = true; // Skip the "done" logic below
-        break; // Break chapter loop, continue to next novel
-      }
+      const wrappedTask = task.then(() => { executing.delete(wrappedTask); });
+      executing.add(wrappedTask);
 
-      // Process the chapter
-      const result = await processChapter(db, novel.id, chapter.chapter_id, config);
-
-      callbacks?.onChapterDone?.(novel.id, chapter.chapter_id, result);
-
-      // Handle pause signals
-      if (result.outcome === "paused") {
-        const pauseStatus = ("status" in result ? result.status : "paused_error") as NovelStatus;
-        try {
-          const currentNovel = novelRepo.getById(novel.id);
-          if (!currentNovel) break;
-          validateNovelTransition(currentNovel.status, pauseStatus);
-          novelRepo.updateStatus(novel.id, pauseStatus);
-        } catch {
-          // If transition invalid, try paused_error as fallback
-          novelRepo.updateStatus(novel.id, "paused_error");
-        }
-        eventRepo.create({
-          novelTaskId: novel.id,
-          eventType: "novel_paused",
-          meta: { status: pauseStatus },
-        });
-        callbacks?.onPause?.(novel.id, pauseStatus);
-        novelPaused = true;
-        break;
-      }
-
-      // Track consecutive errors for circuit breaker
-      if (result.outcome === "error") {
-        consecutiveErrors++;
-        const count = novelRepo.incrementConsecutiveErrorCount(novel.id);
-
-        // Circuit breaker: 5 consecutive errors
-        if (count >= 5) {
-          novelRepo.updateStatus(novel.id, "paused_error");
-          eventRepo.create({
-            novelTaskId: novel.id,
-            eventType: "novel_paused",
-            meta: { reason: "consecutive_errors", count },
-          });
-          callbacks?.onPause?.(novel.id, "paused_error");
-          novelPaused = true;
-          break;
-        }
-      } else if (result.outcome === "done" || result.outcome === "review" || result.outcome === "skipped") {
-        consecutiveErrors = 0;
-        novelRepo.resetConsecutiveErrorCount(novel.id);
-      }
-
-      // Check token budget
-      const updatedNovel = novelRepo.getById(novel.id);
-      if (!updatedNovel) break;
-      if (
-        updatedNovel.token_budget &&
-        updatedNovel.total_prompt_tokens + updatedNovel.total_completion_tokens >=
-          updatedNovel.token_budget
-      ) {
-        novelRepo.updateStatus(novel.id, "paused_budget");
-        eventRepo.create({
-          novelTaskId: novel.id,
-          eventType: "novel_paused",
-          meta: {
-            reason: "budget_exceeded",
-            totalTokens:
-              updatedNovel.total_prompt_tokens +
-              updatedNovel.total_completion_tokens,
-            budget: updatedNovel.token_budget,
-          },
-        });
-        callbacks?.onPause?.(novel.id, "paused_budget");
-        novelPaused = true;
-        break;
+      // If pool is full, wait for one to finish
+      if (executing.size >= concurrency) {
+        await Promise.race(executing);
       }
     }
 
-    if (!novelPaused) {
-      // Novel completed
-      novelRepo.updateStatus(novel.id, "done");
-      eventRepo.create({
-        novelTaskId: novel.id,
-        eventType: "novel_completed",
-      });
-      callbacks?.onNovelEnd?.(novel.id, "done");
-    }
+    // Wait for remaining tasks
+    await Promise.all(executing);
 
-    // After novel ends (done/stopped), advance batch currentIndex
-    // and push next queued novel to processing (BUG #2 fix)
-    batchRepo.updateCurrentIndex(batchId, i);
-    if (i + 1 < novels.length) {
-      const nextNovel = novelRepo.getById(novels[i + 1].id);
-      if (nextNovel && nextNovel.status === "queued") {
-        novelRepo.updateStatus(nextNovel.id, "processing");
-      }
-    }
-  }
-
-  callbacks?.onBatchComplete?.(batchId);
-
+    callbacks?.onBatchComplete?.(batchId);
   } catch (err) {
     console.error("[batch-scheduler] Batch processing error:", err);
     throw err;
