@@ -59,7 +59,7 @@
 - [done] T28 | 实现预算熔断（totalTokens 超 tokenBudget → paused_budget）
 - [done] T29 | 集成测试：断点续传（模拟中断后恢复，已完成章节不重复处理）
 - [done] T30 | **[BUG #2 修复]** 实现单本完成后批次自动续跑：单本状态变为 done/stopped 后，调度器检查 `BatchTask.currentIndex + 1 < totalNovels`，若有下一本则将其从 queued 推进为 processing；批次全部完成后才触发终态
-- [ ] T31 | 集成测试：批次含 3 本小说，第 1 本完成后第 2 本自动开始，第 2 本完成后第 3 本自动开始，全部完成后批次终态
+- [done] T31 | 集成测试：批次含 3 本小说，第 1 本完成后第 2 本自动开始，第 2 本完成后第 3 本自动开始，全部完成后批次终态
 
 ## P0-H 导出
 
