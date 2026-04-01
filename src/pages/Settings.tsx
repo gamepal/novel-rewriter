@@ -205,9 +205,9 @@ export default function Settings({ onClose }: SettingsProps) {
               onChange={(e) => setDefaultLevel(e.target.value as RewriteLevel)}
               data-testid="level-select"
             >
-              <option value="light">轻度 (10%)</option>
-              <option value="medium">中度 (15%)</option>
-              <option value="heavy">重度 (20%)</option>
+              <option value="light">轻度 (8%)</option>
+              <option value="medium">中度 (12%)</option>
+              <option value="heavy">重度 (18%)</option>
             </select>
           </div>
 

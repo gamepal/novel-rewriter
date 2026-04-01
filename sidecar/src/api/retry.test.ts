@@ -83,8 +83,8 @@ describe("shouldRequestRetry", () => {
 
 describe("shouldRegenRetry", () => {
   test("within threshold → proceed", () => {
-    // 1000 orig, 1080 new → 8% deviation, light threshold is 10%
-    const decision = shouldRegenRetry(0, 1000, 1080, "light");
+    // 1000 orig, 1070 new → 7% deviation, light threshold is 8%
+    const decision = shouldRegenRetry(0, 1000, 1070, "light");
     expect(decision.action).toBe("proceed");
   });
 
@@ -96,36 +96,36 @@ describe("shouldRegenRetry", () => {
 
   test("exceeds threshold AND > 100 chars → regen_retry", () => {
     // 1000 orig, 1200 new → 20% rate, 200 chars absolute
-    const decision = shouldRegenRetry(0, 1000, 1200, "light"); // light threshold 10%
+    const decision = shouldRegenRetry(0, 1000, 1200, "light"); // light threshold 8%
     expect(decision.action).toBe("regen_retry");
   });
 
-  test("medium threshold: 15%", () => {
-    // 1000 orig, 1140 new → 14% → proceed
-    expect(shouldRegenRetry(0, 1000, 1140, "medium").action).toBe("proceed");
+  test("medium threshold: 12%", () => {
+    // 1000 orig, 1110 new → 11% → proceed
+    expect(shouldRegenRetry(0, 1000, 1110, "medium").action).toBe("proceed");
     // 1000 orig, 1260 new → 26% → regen
     expect(shouldRegenRetry(0, 1000, 1260, "medium").action).toBe(
       "regen_retry"
     );
   });
 
-  test("heavy threshold: 20%", () => {
-    // 1000 orig, 1190 new → 19% → proceed
-    expect(shouldRegenRetry(0, 1000, 1190, "heavy").action).toBe("proceed");
+  test("heavy threshold: 18%", () => {
+    // 1000 orig, 1170 new → 17% → proceed
+    expect(shouldRegenRetry(0, 1000, 1170, "heavy").action).toBe("proceed");
     // 1000 orig, 1300 new → 30% → regen
     expect(shouldRegenRetry(0, 1000, 1300, "heavy").action).toBe(
       "regen_retry"
     );
   });
 
-  test("3 retries exhausted → mark_review_final", () => {
-    const decision = shouldRegenRetry(3, 1000, 1500, "light");
+  test("5 retries exhausted → mark_review_final", () => {
+    const decision = shouldRegenRetry(5, 1000, 1500, "light");
     expect(decision.action).toBe("mark_review_final");
     expect(decision.reason).toContain("待审");
   });
 
-  test("count 2 → regen_retry (last chance)", () => {
-    const decision = shouldRegenRetry(2, 1000, 1500, "light");
+  test("count 4 → regen_retry (last chance)", () => {
+    const decision = shouldRegenRetry(4, 1000, 1500, "light");
     expect(decision.action).toBe("regen_retry");
   });
 });

@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS results (
   error               TEXT,
   failure_type        TEXT
     CHECK (failure_type IS NULL OR failure_type IN (
-      'max_tokens','empty','truncated','api_error','word_count'
+      'max_tokens','empty','truncated','api_error','word_count','quality'
     )),
   quality_flags       TEXT NOT NULL DEFAULT '[]',
   possibly_affected   INTEGER NOT NULL DEFAULT 0

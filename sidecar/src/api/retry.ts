@@ -5,27 +5,27 @@
  *   Triggered by: HTTP errors, timeouts, empty results, suspected truncation
  *   Exhausted: mark error, skip chapter
  *
- * Layer 2 - regenRetryCount (max 3):
- *   Triggered by: word count deviation exceeds threshold
+ * Layer 2 - regenRetryCount (max 5):
+ *   Triggered by: word count deviation, name leak, content duplication
  *   Condition: deviation_rate > threshold AND absolute_deviation > 100 chars
- *   Exhausted: mark review, skip chapter
+ *   Exhausted: mark review_final, skip chapter
  *
- * Thresholds by rewrite level:
- *   - light: 10%
- *   - medium: 15%
- *   - heavy: 20%
+ * Thresholds by rewrite level (v4.6):
+ *   - light: 8%
+ *   - medium: 12%
+ *   - heavy: 18%
  */
 
 export type RewriteLevel = "light" | "medium" | "heavy";
 
 const MAX_REQUEST_RETRIES = 5;
-const MAX_REGEN_RETRIES = 3;
+const MAX_REGEN_RETRIES = 5;
 const MIN_ABSOLUTE_DEVIATION = 100; // chars
 
 const DEVIATION_THRESHOLDS: Record<RewriteLevel, number> = {
-  light: 0.10,
-  medium: 0.15,
-  heavy: 0.20,
+  light: 0.08,
+  medium: 0.12,
+  heavy: 0.18,
 };
 
 export interface RetryDecision {

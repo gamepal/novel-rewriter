@@ -18,25 +18,25 @@ describe("UT-07 字数偏差控制", () => {
   });
 
   test("TC-UT-07-03 偏差超阈值且绝对偏差>100字 → regenRetry", () => {
-    // 1000 orig, 1200 new = +20% (exceeds 10%), abs diff = 200 > 100
+    // 1000 orig, 1200 new = +20% (exceeds 8%), abs diff = 200 > 100
     const result = shouldRegenRetry(0, 1000, 1200, "light");
     expect(result.action).toBe("regen_retry");
   });
 
-  test("TC-UT-07-04 重度改写阈值 20%", () => {
-    // 1000 orig, 1180 new = +18%, within 20% heavy threshold
-    const result = shouldRegenRetry(0, 1000, 1180, "heavy");
+  test("TC-UT-07-04 重度改写阈值 18%", () => {
+    // 1000 orig, 1170 new = +17%, within 18% heavy threshold
+    const result = shouldRegenRetry(0, 1000, 1170, "heavy");
     expect(result.action).toBe("proceed");
   });
 
-  test("TC-UT-07-05 中度改写阈值 15%", () => {
-    // 1000 orig, 1160 new = +16%, exceeds 15% medium threshold, abs > 100
+  test("TC-UT-07-05 中度改写阈值 12%", () => {
+    // 1000 orig, 1160 new = +16%, exceeds 12% medium threshold, abs > 100
     const result = shouldRegenRetry(0, 1000, 1160, "medium");
     expect(result.action).toBe("regen_retry");
   });
 
-  test("TC-UT-07-06 regenRetry 耗尽 (3次) → review_final", () => {
-    const result = shouldRegenRetry(3, 1000, 1200, "light");
+  test("TC-UT-07-06 regenRetry 耗尽 (5次) → review_final", () => {
+    const result = shouldRegenRetry(5, 1000, 1200, "light");
     expect(result.action).toBe("mark_review_final");
   });
 

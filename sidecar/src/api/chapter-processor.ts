@@ -25,7 +25,7 @@ import {
   isSuspectedTruncation,
   stripTrailingCodeBlock,
 } from "./retry.js";
-import { detectQualityFlags } from "../text/quality-check.js";
+import { detectQualityFlags, stripPromptLeak, checkRegenTriggers, checkPromptLeaked } from "../text/quality-check.js";
 import { hasCheckpointStatus, writeCheckpoint, isTerminalStatus } from "./checkpoint.js";
 import type { TerminalStatus } from "./checkpoint.js";
 
@@ -293,7 +293,12 @@ async function processChapterInternal(
     }
   }
 
-  // 6. Word count validation (Layer 2 - regen retry)
+  // 5.5. Quality gate: auto-strip prompt leaks, check regen triggers
+  if (checkPromptLeaked(lastContent)) {
+    lastContent = stripPromptLeak(lastContent);
+  }
+
+  // 6. Word count + quality validation (Layer 2 - regen retry)
   let newWords = countWords(lastContent);
   const origWords = chapter.orig_words;
 
@@ -307,8 +312,34 @@ async function processChapterInternal(
       config.level
     );
 
-    if (decision.action === "proceed") {
-      break; // accept the result
+    // Check quality regen triggers (name leak, content duplication)
+    const qualityTriggers = checkRegenTriggers(lastContent, config.rules);
+
+    if (decision.action === "proceed" && qualityTriggers.length === 0) {
+      break; // accept the result - word count OK and no quality issues
+    }
+
+    // If word count OK but quality failed, override decision to regen
+    if (decision.action === "proceed" && qualityTriggers.length > 0) {
+      if (currentResult.regen_retry_count >= 5) {
+        // Exhausted regen retries due to quality issues
+        const wordDiffPct =
+          origWords > 0 ? ((newWords - origWords) / origWords) * 100 : 0;
+        resultRepo.updateBody(chapterId, lastContent, newWords, wordDiffPct);
+        resultRepo.updateStatus(chapterId, "review_final");
+        resultRepo.updateStopReason(chapterId, lastStopReason ?? "");
+        resultRepo.setError(chapterId, `质量检查未通过: ${qualityTriggers.join(", ")}`, "quality");
+        resultRepo.setQualityFlags(chapterId, qualityTriggers);
+        eventRepo.create({
+          novelTaskId: novelId,
+          eventType: "chapter_review_final",
+          chapterId,
+          meta: { reason: "quality", flags: qualityTriggers },
+        });
+        novelRepo.incrementCounts(novelId, "review_final_count");
+        return { outcome: "review_final", reason: `质量检查未通过: ${qualityTriggers.join(", ")}` };
+      }
+      // Fall through to regen
     }
 
     if (decision.action === "mark_review_final") {
@@ -363,6 +394,11 @@ async function processChapterInternal(
         response.promptTokens,
         response.completionTokens
       );
+
+      // Auto-strip prompt leaks from regen result
+      if (checkPromptLeaked(lastContent)) {
+        lastContent = stripPromptLeak(lastContent);
+      }
 
       // Re-check word count with new content
       newWords = countWords(lastContent);

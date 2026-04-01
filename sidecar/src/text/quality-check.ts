@@ -75,6 +75,44 @@ export function checkPromptLeaked(newBody: string): boolean {
 }
 
 /**
+ * Strip prompt leak text from the beginning of the output.
+ * Returns the cleaned text (removes the leaked prompt prefix line).
+ */
+export function stripPromptLeak(newBody: string): string {
+  const lines = newBody.split("\n");
+  // Check first few lines for prompt patterns
+  let stripCount = 0;
+  for (let i = 0; i < Math.min(3, lines.length); i++) {
+    const line = lines[i].trim();
+    if (PROMPT_LEAK_PATTERNS.some((p) => line.includes(p))) {
+      stripCount = i + 1;
+    }
+  }
+  if (stripCount > 0) {
+    return lines.slice(stripCount).join("\n").trimStart();
+  }
+  return newBody;
+}
+
+/**
+ * Check quality signals that should trigger automatic regen.
+ * Returns flags that require regen (name leak, content duplicate).
+ */
+export function checkRegenTriggers(
+  newBody: string,
+  rules: ReplacementRule[]
+): QualityFlag[] {
+  const flags: QualityFlag[] = [];
+  if (checkOriginalNameLeaked(newBody, rules)) {
+    flags.push("original_name_leaked");
+  }
+  if (checkContentDuplicated(newBody)) {
+    flags.push("content_duplicated");
+  }
+  return flags;
+}
+
+/**
  * Run all quality checks and return the list of triggered flags.
  */
 export function detectQualityFlags(

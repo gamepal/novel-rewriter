@@ -2,8 +2,8 @@
 
 ## 当前状态
 
-最后完成任务：T68（状态机测试更新）
-下一个待执行：T69（自动质量门禁）
+最后完成任务：T71（质量门禁测试）
+下一个待执行：T72（滚动结构化摘要）
 阻塞数量：0
 
 ## 待完成任务（v4.6 增量，T60–T82）
@@ -17,9 +17,9 @@
 - [done] T66 · review → review_final 全局替换
 - [done] T67 · 前端 review_final 展示更新
 - [done] T68 · 状态机测试更新
-- [ ] T69 · 自动质量门禁
-- [ ] T70 · 偏差阈值更新（8/12/18%）
-- [ ] T71 · 质量门禁测试
+- [done] T69 · 自动质量门禁
+- [done] T70 · 偏差阈值更新（8/12/18%）
+- [done] T71 · 质量门禁测试
 - [ ] T72 · 滚动结构化摘要
 - [ ] T73 · Prompt 更新
 - [ ] T74 · 上下文集成测试
@@ -41,3 +41,4 @@
 - T64 [done] 章节级检查点：checkpoint.ts 实现读写/合并/查询，processChapter 包装器在终态时自动写入检查点
 - T65 [done] 9个检查点测试：写入/合并/查询 + processChapter集成（写入/跳过/重启恢复），全部433 tests通过
 - T66-T68 [done] review→review_final 全局替换：schema/result-repo/novel-repo/chapter-state-machine/chapter-processor/context-builder/batch-scheduler/retry/txt-export/event-repo + 前端3个文件 + 全部测试更新，433 tests通过
+- T69-T71 [done] 质量门禁升级：名称泄露+内容重复触发自动regen（不仅打标），提示词泄露自动剔除，regenRetry上限5次，偏差阈值8/12/18%，全部433 tests通过

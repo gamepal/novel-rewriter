@@ -192,16 +192,18 @@ describe("processChapter integration", () => {
     expect((result as any).status).toBe("paused_auth");
   });
 
-  test("quality flags detected and saved", async () => {
+  test("name leak triggers regen, exhausted → review_final with flags", async () => {
     // Return text that contains original name (张三 → should be 李四)
+    // Quality gate will trigger regen, mock always returns same → exhausted → review_final
     const leakyText = "　　李四走在路上，但张三也在。" + "x".repeat(20);
     const result = await processChapter(db, novelId, chapterId, {
       ...baseConfig,
       customFetch: mockFetchSuccess(leakyText) as any,
     });
 
-    expect(result.outcome).toBe("done");
+    expect(result.outcome).toBe("review_final");
     const savedResult = resultRepo.getById(chapterId)!;
+    expect(savedResult.status).toBe("review_final");
     const flags = JSON.parse(savedResult.quality_flags);
     expect(flags).toContain("original_name_leaked");
   });

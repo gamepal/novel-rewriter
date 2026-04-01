@@ -13,7 +13,8 @@ export type FailureType =
   | "empty"
   | "truncated"
   | "api_error"
-  | "word_count";
+  | "word_count"
+  | "quality";
 
 export type QualityFlag =
   | "original_name_leaked"
