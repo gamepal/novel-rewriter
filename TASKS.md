@@ -105,4 +105,4 @@
 
 ## P0-N 验收
 
-- [ ] T56 | 执行 PRD §12 P0 验收标准，重点验证 BUG #1（断点续传）和 BUG #2（批次自动续跑），输出报告到 VALIDATION_REPORT.md
+- [done] T56 | 执行 PRD §12 P0 验收标准，重点验证 BUG #1（断点续传）和 BUG #2（批次自动续跑），输出报告到 VALIDATION_REPORT.md
