@@ -125,7 +125,7 @@ export async function processBatch(
         break;
       }
 
-      // Check stop request
+      // Check stop request — stop current novel but continue batch
       if (stopRequested) {
         novelRepo.updateStatus(novel.id, "stopping");
         novelRepo.updateStatus(novel.id, "stopped");
@@ -134,7 +134,9 @@ export async function processBatch(
           eventType: "novel_stopped",
         });
         callbacks?.onNovelEnd?.(novel.id, "stopped");
-        return; // Exit entire batch
+        resetStop(); // Reset so next novel can proceed
+        novelPaused = true; // Skip the "done" logic below
+        break; // Break chapter loop, continue to next novel
       }
 
       // Process the chapter
@@ -220,6 +222,16 @@ export async function processBatch(
         eventType: "novel_completed",
       });
       callbacks?.onNovelEnd?.(novel.id, "done");
+    }
+
+    // After novel ends (done/stopped), advance batch currentIndex
+    // and push next queued novel to processing (BUG #2 fix)
+    batchRepo.updateCurrentIndex(batchId, i);
+    if (i + 1 < novels.length) {
+      const nextNovel = novelRepo.getById(novels[i + 1].id);
+      if (nextNovel && nextNovel.status === "queued") {
+        novelRepo.updateStatus(nextNovel.id, "processing");
+      }
     }
   }
 
