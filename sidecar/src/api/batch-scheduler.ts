@@ -13,6 +13,9 @@ import { NovelRepo } from "../db/novel-repo.js";
 import { ChapterRepo } from "../db/chapter-repo.js";
 import { ResultRepo } from "../db/result-repo.js";
 import { EventRepo } from "../db/event-repo.js";
+import { generateSnapshotContent, getSnapshotFilename } from "../export/txt-export.js";
+import { writeFileSync, existsSync, mkdirSync } from "fs";
+import { resolve, dirname } from "path";
 import { validateNovelTransition } from "../state/novel-state-machine.js";
 import type { NovelStatus } from "../db/novel-repo.js";
 
@@ -120,6 +123,22 @@ async function processNovelSerial(
     // Process the chapter
     const result = await processChapter(db, novelId, chapter.chapter_id, config);
     callbacks?.onChapterDone?.(novelId, chapter.chapter_id, result);
+
+    // Auto-generate snapshot every 50 chapters
+    const completedIdx = chapter.idx + 1; // 1-based count
+    if (completedIdx > 0 && completedIdx % 50 === 0 && config.dataDir) {
+      try {
+        const snapshotDir = resolve(config.dataDir, "snapshots");
+        if (!existsSync(snapshotDir)) mkdirSync(snapshotDir, { recursive: true });
+        const startIdx = completedIdx - 50;
+        const content = generateSnapshotContent(db, novelId, startIdx, completedIdx);
+        const filename = getSnapshotFilename(db, novelId, startIdx, completedIdx);
+        writeFileSync(resolve(snapshotDir, filename), content, "utf-8");
+        console.error(`[snapshot] Generated: ${filename}`);
+      } catch (err) {
+        console.error(`[snapshot] Failed to generate snapshot:`, err);
+      }
+    }
 
     // Handle pause signals
     if (result.outcome === "paused") {

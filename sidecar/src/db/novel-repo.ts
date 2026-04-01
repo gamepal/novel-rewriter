@@ -33,6 +33,7 @@ export interface NovelRow {
   skipped_count: number;
   total_prompt_tokens: number;
   total_completion_tokens: number;
+  rolling_context: string; // JSON: { characterStates: string, plotSummaries: string[] }
 }
 
 export interface CreateNovelParams {
@@ -163,6 +164,12 @@ export class NovelRepo {
          WHERE id = ?`
       )
       .run(promptTokens, completionTokens, id);
+  }
+
+  updateRollingContext(id: string, context: string): void {
+    this.db
+      .prepare("UPDATE novels SET rolling_context = ? WHERE id = ?")
+      .run(context, id);
   }
 
   delete(id: string): void {

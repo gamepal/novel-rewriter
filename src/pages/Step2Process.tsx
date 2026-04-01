@@ -449,15 +449,48 @@ export default function Step2Process() {
                 fontSize: "13px",
                 color: "#1e40af",
                 marginBottom: "8px",
-                fontWeight: 500,
               }}
             >
-              第 {currentNovelIndex + 1} 本 / 共 {totalNovels} 本
-              {batchNovelInfos[currentNovelIndex] && (
-                <span style={{ fontWeight: 400, marginLeft: 8, color: "#6b7280" }}>
-                  {batchNovelInfos[currentNovelIndex].title}
-                </span>
-              )}
+              <div style={{ fontWeight: 500, marginBottom: 4 }}>
+                批次进度：{totalNovels} 本
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                {batchNovelInfos.map((info, i) => {
+                  const isActive = i === currentNovelIndex;
+                  const statusIcon =
+                    info.status === "done" ? "●" :
+                    info.status === "processing" ? "◉" :
+                    info.status?.startsWith("paused_") ? "◆" :
+                    info.status === "stopped" ? "✕" :
+                    "○";
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        fontWeight: isActive ? 600 : 400,
+                        color: isActive ? "#1e40af" : "#6b7280",
+                        fontSize: 12,
+                        cursor: "pointer",
+                      }}
+                    >
+                      <span>{statusIcon}</span>
+                      <span>{info.title || `Book ${i + 1}`}</span>
+                      {info.status && (
+                        <span style={{ fontSize: 11, opacity: 0.7 }}>
+                          ({info.status === "done" ? "完成" :
+                            info.status === "processing" ? "处理中" :
+                            info.status === "stopped" ? "已停止" :
+                            info.status?.startsWith("paused_") ? "已暂停" :
+                            "排队中"})
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
           {chapters.map((ch) => (

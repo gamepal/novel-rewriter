@@ -115,3 +115,65 @@ export function getExportFilename(
   const title = novel.new_title || novel.orig_title;
   return `${title}_改写版.txt`;
 }
+
+/**
+ * Generate a snapshot of chapters [startIdx, endIdx) for a novel.
+ * Used for mid-processing snapshots every 50 chapters.
+ */
+export function generateSnapshotContent(
+  db: Database.Database,
+  novelId: string,
+  startIdx: number,
+  endIdx: number
+): string {
+  const rows = db
+    .prepare(
+      `SELECT c.chapter_id, c.idx, c.preprocessed_title, c.orig_words,
+              r.status as result_status, r.new_body, r.new_words, r.word_diff_pct
+       FROM chapters c
+       LEFT JOIN results r ON c.chapter_id = r.chapter_id
+       WHERE c.novel_id = ? AND c.idx >= ? AND c.idx < ?
+       ORDER BY c.idx`
+    )
+    .all(novelId, startIdx, endIdx) as ChapterForExport[];
+
+  const parts: string[] = [];
+  for (const ch of rows) {
+    const title = ch.preprocessed_title || `第${ch.idx + 1}章`;
+    parts.push(title);
+    parts.push("");
+
+    if (ch.result_status === "done" || ch.result_status === "review_final") {
+      if (ch.result_status === "review_final") {
+        parts.push("【系统提示：本章需人工确认】");
+      }
+      parts.push(ch.new_body ?? "");
+    } else if (ch.result_status === "error") {
+      parts.push("【本章改写失败】");
+    } else {
+      parts.push("【未处理】");
+    }
+    parts.push("");
+  }
+
+  return parts.join("\n");
+}
+
+/**
+ * Get the snapshot filename for a range of chapters.
+ */
+export function getSnapshotFilename(
+  db: Database.Database,
+  novelId: string,
+  startIdx: number,
+  endIdx: number
+): string {
+  const novel = db
+    .prepare("SELECT new_title, orig_title FROM novels WHERE id = ?")
+    .get(novelId) as { new_title: string; orig_title: string } | undefined;
+
+  const title = novel?.new_title || novel?.orig_title || "未知书名";
+  const startNum = String(startIdx + 1).padStart(3, "0");
+  const endNum = String(endIdx).padStart(3, "0");
+  return `${title}_第${startNum}-${endNum}章_快照.txt`;
+}

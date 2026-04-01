@@ -44,6 +44,8 @@ export interface PromptInput {
   model: string;
   /** Max tokens */
   maxTokens: number;
+  /** Rolling structured summary (character states + plot summaries) */
+  rollingContextText?: string;
 }
 
 const LEVEL_LABELS: Record<RewriteLevel, string> = {
@@ -84,9 +86,16 @@ function buildSystemPrompt(config: PromptConfig): string {
 
 function buildUserMessage(
   preprocessedBody: string,
-  previousContext: PreviousContext
+  previousContext: PreviousContext,
+  rollingContextText?: string
 ): string {
   const parts: string[] = [];
+
+  // Rolling context (character states + plot summaries)
+  if (rollingContextText?.trim()) {
+    parts.push(rollingContextText);
+    parts.push("");
+  }
 
   if (previousContext.text) {
     parts.push("【前情提要】（仅供上下文衔接参考，切勿重复改写）");
@@ -107,7 +116,8 @@ export function buildPrompt(input: PromptInput): CompletionRequest {
   const systemPrompt = buildSystemPrompt(input.config);
   const userMessage = buildUserMessage(
     input.preprocessedBody,
-    input.previousContext
+    input.previousContext,
+    input.rollingContextText
   );
 
   const messages: ChatMessage[] = [

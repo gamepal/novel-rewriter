@@ -57,6 +57,15 @@ if (healResult.novelsReset > 0 || healResult.resultsReset > 0) {
   );
 }
 
+// Start health check
+import { startHealthCheck } from "./api/health-check.js";
+const stopHealthCheck = startHealthCheck(db, 60_000, (status) => {
+  if (status.errors.length > 0) {
+    console.error(`[health-check] Issues: ${status.errors.join(", ")}`);
+    emit("health-check", status);
+  }
+});
+
 // Initialize repositories
 const batchRepo = new BatchRepo(db);
 const novelRepo = new NovelRepo(db);

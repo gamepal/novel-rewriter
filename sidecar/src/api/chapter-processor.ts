@@ -27,6 +27,7 @@ import {
 } from "./retry.js";
 import { detectQualityFlags, stripPromptLeak, checkRegenTriggers, checkPromptLeaked } from "../text/quality-check.js";
 import { hasCheckpointStatus, writeCheckpoint, isTerminalStatus } from "./checkpoint.js";
+import { parseRollingContext, serializeRollingContext, buildRollingContextText, extractCharacterStates, generatePlotSummary } from "./rolling-context.js";
 import type { TerminalStatus } from "./checkpoint.js";
 
 export interface ChapterProcessorConfig {
@@ -42,6 +43,8 @@ export interface ChapterProcessorConfig {
   preprocessedSynopsis?: string;
   /** Data directory for checkpoint files */
   dataDir?: string;
+  /** Token bucket for rate limiting */
+  tokenBucket?: import("./token-bucket.js").TokenBucket;
   customFetch?: typeof fetch;
 }
 
@@ -164,12 +167,18 @@ async function processChapterInternal(
     preprocessedSynopsis: preprocessed.preprocessedSynopsis || undefined,
   };
 
+  // Load rolling context for prompt
+  const novel = novelRepo.getById(novelId);
+  const rollingCtx = novel ? parseRollingContext(novel.rolling_context) : undefined;
+  const rollingText = rollingCtx ? buildRollingContextText(rollingCtx) : undefined;
+
   const prompt = buildPrompt({
     preprocessedBody: preprocessed.preprocessedBody,
     previousContext,
     config: promptConfig,
     model: config.model,
     maxTokens: config.maxTokens,
+    rollingContextText: rollingText,
   });
 
   // 5-6. API call with retry loop
@@ -184,6 +193,10 @@ async function processChapterInternal(
     if (!currentResult) break;
 
     try {
+      // Token bucket rate limiting
+      if (config.tokenBucket) {
+        await config.tokenBucket.waitAndConsume();
+      }
       const response = await callProvider(
         config.providerName,
         config.apiKey,
@@ -371,6 +384,10 @@ async function processChapterInternal(
     resultRepo.incrementRegenRetryCount(chapterId);
 
     try {
+      // Token bucket rate limiting
+      if (config.tokenBucket) {
+        await config.tokenBucket.waitAndConsume();
+      }
       const response = await callProvider(
         config.providerName,
         config.apiKey,
@@ -437,6 +454,43 @@ async function processChapterInternal(
     meta: { newWords, origWords, wordDiffPct },
   });
   novelRepo.incrementCounts(novelId, "done_count");
+
+  // 8. Update rolling context (async, best-effort)
+  try {
+    const currentNovel = novelRepo.getById(novelId);
+    if (currentNovel) {
+      const ctx = parseRollingContext(currentNovel.rolling_context);
+
+      // Update character states after each chapter
+      const updatedStates = await extractCharacterStates(
+        config.providerName,
+        config.apiKey,
+        config.model,
+        ctx.characterStates,
+        lastContent,
+        config.customFetch
+      );
+      ctx.characterStates = updatedStates;
+
+      // Generate plot summary every 10 chapters
+      if ((chapter.idx + 1) % 10 === 0 && chapter.idx > 0) {
+        const summary = await generatePlotSummary(
+          config.providerName,
+          config.apiKey,
+          config.model,
+          `第${chapter.idx - 8}~${chapter.idx + 1}章的主要内容：\n${lastContent.slice(0, 500)}`,
+          config.customFetch
+        );
+        if (summary) {
+          ctx.plotSummaries.push(`[第${chapter.idx - 8}-${chapter.idx + 1}章] ${summary}`);
+        }
+      }
+
+      novelRepo.updateRollingContext(novelId, serializeRollingContext(ctx));
+    }
+  } catch (err) {
+    console.error("[rolling-context] Update failed, continuing:", err);
+  }
 
   return { outcome: "done" };
 }

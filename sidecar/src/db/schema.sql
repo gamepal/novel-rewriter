@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS novels (
   error_count              INTEGER NOT NULL DEFAULT 0,
   skipped_count            INTEGER NOT NULL DEFAULT 0,
   total_prompt_tokens      INTEGER NOT NULL DEFAULT 0,
-  total_completion_tokens  INTEGER NOT NULL DEFAULT 0
+  total_completion_tokens  INTEGER NOT NULL DEFAULT 0,
+  rolling_context          TEXT NOT NULL DEFAULT '{}'
 );
 
 CREATE INDEX IF NOT EXISTS idx_novels_batch ON novels(batch_id);
