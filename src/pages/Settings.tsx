@@ -18,10 +18,14 @@ export default function Settings({ onClose }: SettingsProps) {
     apiKeyMasked,
     defaultLevel,
     tokenBudget,
+    chaptersPerSubmit,
+    batchConcurrency,
     setProvider,
     setModel,
     setDefaultLevel,
     setTokenBudget,
+    setChaptersPerSubmit,
+    setBatchConcurrency,
     setApiKeyMasked,
   } = useSettingsStore();
 
@@ -209,6 +213,36 @@ export default function Settings({ onClose }: SettingsProps) {
               <option value="medium">中度 (12%)</option>
               <option value="heavy">重度 (18%)</option>
             </select>
+          </div>
+
+          {/* Chapters per submit */}
+          <div className="setting-group">
+            <label className="setting-label">单次提交章节数</label>
+            <input
+              className="setting-input"
+              type="number"
+              min="1"
+              max="100"
+              value={chaptersPerSubmit}
+              onChange={(e) => setChaptersPerSubmit(Number(e.target.value) || 20)}
+              data-testid="chapters-per-submit-input"
+            />
+            <span className="setting-hint">范围 1–100，默认 20</span>
+          </div>
+
+          {/* Batch concurrency */}
+          <div className="setting-group">
+            <label className="setting-label">批次多本并发数</label>
+            <input
+              className="setting-input"
+              type="number"
+              min="1"
+              max="5"
+              value={batchConcurrency}
+              onChange={(e) => setBatchConcurrency(Number(e.target.value) || 5)}
+              data-testid="batch-concurrency-input"
+            />
+            <span className="setting-hint">范围 1–5，默认 5（全并发）</span>
           </div>
 
           {/* Token Budget */}

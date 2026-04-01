@@ -38,6 +38,8 @@ interface SettingsState {
   defaultLevel: RewriteLevel;
   defaultChapterRegex: string;
   tokenBudget: number | null;
+  chaptersPerSubmit: number;
+  batchConcurrency: number;
   loaded: boolean;
   setProvider: (provider: ProviderName) => void;
   setModel: (model: string) => void;
@@ -45,6 +47,8 @@ interface SettingsState {
   setDefaultLevel: (level: RewriteLevel) => void;
   setDefaultChapterRegex: (regex: string) => void;
   setTokenBudget: (budget: number | null) => void;
+  setChaptersPerSubmit: (count: number) => void;
+  setBatchConcurrency: (count: number) => void;
   loadFromBackend: () => Promise<void>;
 }
 
@@ -55,6 +59,8 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   defaultLevel: "medium",
   defaultChapterRegex: String.raw`^[\s　]*(第[零〇一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾佰仟\d]+[章节回卷集][\s　]*.*?)$`,
   tokenBudget: null,
+  chaptersPerSubmit: 20,
+  batchConcurrency: 5,
   loaded: false,
   setProvider: (provider) => {
     const info = PROVIDERS.find((p) => p.name === provider);
@@ -68,6 +74,8 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   setDefaultLevel: (defaultLevel) => set({ defaultLevel }),
   setDefaultChapterRegex: (defaultChapterRegex) => set({ defaultChapterRegex }),
   setTokenBudget: (tokenBudget) => set({ tokenBudget }),
+  setChaptersPerSubmit: (chaptersPerSubmit) => set({ chaptersPerSubmit: Math.max(1, Math.min(100, chaptersPerSubmit)) }),
+  setBatchConcurrency: (batchConcurrency) => set({ batchConcurrency: Math.max(1, Math.min(5, batchConcurrency)) }),
   loadFromBackend: async () => {
     try {
       const { getAllConfigMasked } = await import("../api/commands.js");
