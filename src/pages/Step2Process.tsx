@@ -11,8 +11,10 @@ import {
   stopNovel,
   onProgress,
   onNovelStatus,
+  onBatchNovelChange,
   onBatchError,
   getChapterContent,
+  listNovelChapters,
   type ChapterContent,
 } from "../api/commands";
 
@@ -61,12 +63,17 @@ export default function Step2Process() {
     selectedChapterId,
     totalPromptTokens,
     totalCompletionTokens,
+    currentNovelIndex,
+    totalNovels,
+    batchNovelInfos,
     setNovelId,
     setNovelStatus,
     setChapters,
     selectChapter,
     updateChapter,
     setTokenCounts,
+    setBatchInfo,
+    setCurrentNovelIndex,
   } = useProcessStore();
 
   // Content loading for compare view
@@ -95,6 +102,7 @@ export default function Step2Process() {
     let unsubProgress: (() => void) | null = null;
     let unsubStatus: (() => void) | null = null;
     let unsubBatchError: (() => void) | null = null;
+    let unsubNovelChange: (() => void) | null = null;
     let mounted = true;
 
     (async () => {
@@ -137,6 +145,36 @@ export default function Step2Process() {
         setBatchError(event.error);
       });
       if (mounted) unsubBatchError = unsub3; else unsub3();
+
+      const unsub4 = await onBatchNovelChange(async (event) => {
+        if (!mounted) return;
+        setCurrentNovelIndex(event.currentIndex);
+        // Auto-switch to the new novel's view
+        const store = useProcessStore.getState();
+        if (event.novelId !== store.novelId) {
+          setNovelId(event.novelId);
+          setNovelStatus("processing");
+          setTokenCounts(0, 0);
+          try {
+            const chapterList = await listNovelChapters(event.novelId);
+            if (!mounted) return;
+            setChapters(
+              chapterList.map((ch) => ({
+                chapterId: ch.chapterId,
+                idx: ch.idx,
+                title: ch.title,
+                origWords: ch.origWords,
+                newWords: ch.newWords,
+                status: (ch.status as import("../store/useProcessStore").ChapterStatus) ?? "pending",
+                qualityFlags: ch.qualityFlags ?? [],
+              }))
+            );
+          } catch {
+            // chapters will update via progress events
+          }
+        }
+      });
+      if (mounted) unsubNovelChange = unsub4; else unsub4();
     })();
 
     return () => {
@@ -144,8 +182,9 @@ export default function Step2Process() {
       unsubProgress?.();
       unsubStatus?.();
       unsubBatchError?.();
+      unsubNovelChange?.();
     };
-  }, [updateChapter, setNovelStatus, setTokenCounts]);
+  }, [updateChapter, setNovelStatus, setTokenCounts, setNovelId, setChapters, setCurrentNovelIndex, setBatchInfo]);
 
   const doneCount = chapters.filter((c) => c.status === "done").length;
   const reviewCount = chapters.filter((c) => c.status === "review").length;
@@ -210,6 +249,15 @@ export default function Step2Process() {
         };
       });
       const result = await createBatch(batchNovels);
+      // Store batch info for progress tracking
+      setBatchInfo(
+        result.batchId,
+        result.novels.map((n, i) => ({
+          novelId: n.novelId,
+          title: batchNovels[i].newTitle || batchNovels[i].fileName,
+        }))
+      );
+      setCurrentNovelIndex(0);
       // Set first novel as active with real DB chapter IDs
       const firstNovel = result.novels[0];
       setNovelId(firstNovel.novelId);
@@ -389,6 +437,29 @@ export default function Step2Process() {
       <div className="process-content">
         {/* Left: chapter list */}
         <div className="chapter-sidebar" data-testid="chapter-sidebar">
+          {/* Batch progress indicator */}
+          {totalNovels > 1 && (
+            <div
+              className="batch-progress"
+              data-testid="batch-progress"
+              style={{
+                padding: "8px 12px",
+                background: "#f0f9ff",
+                borderRadius: "6px",
+                fontSize: "13px",
+                color: "#1e40af",
+                marginBottom: "8px",
+                fontWeight: 500,
+              }}
+            >
+              第 {currentNovelIndex + 1} 本 / 共 {totalNovels} 本
+              {batchNovelInfos[currentNovelIndex] && (
+                <span style={{ fontWeight: 400, marginLeft: 8, color: "#6b7280" }}>
+                  {batchNovelInfos[currentNovelIndex].title}
+                </span>
+              )}
+            </div>
+          )}
           {chapters.map((ch) => (
             <div
               key={ch.chapterId}

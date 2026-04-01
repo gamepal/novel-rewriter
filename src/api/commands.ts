@@ -155,6 +155,22 @@ export function onNovelStatus(
   return listen<NovelStatusEvent>("novel-status", (e) => callback(e.payload));
 }
 
+export interface BatchNovelChangeEvent {
+  batchId: string;
+  novelId: string;
+  novelTitle: string;
+  currentIndex: number;
+  totalNovels: number;
+}
+
+export function onBatchNovelChange(
+  callback: (event: BatchNovelChangeEvent) => void
+): Promise<() => void> {
+  return listen<BatchNovelChangeEvent>("batch-novel-change", (e) =>
+    callback(e.payload)
+  );
+}
+
 export interface BatchErrorEvent {
   batchId: string;
   error: string;

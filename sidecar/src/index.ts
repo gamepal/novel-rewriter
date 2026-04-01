@@ -111,6 +111,20 @@ function emit(event: string, data: unknown): void {
 
 /** Shared batch callbacks for progress/status events */
 const batchCallbacks = {
+  onNovelStart: (novelId: string) => {
+    const novel = novelRepo.getById(novelId);
+    if (!novel) return;
+    const batch = batchRepo.getById(novel.batch_id);
+    const novels = novelRepo.listByBatch(novel.batch_id);
+    const currentIndex = novels.findIndex((n) => n.id === novelId);
+    emit("batch-novel-change", {
+      batchId: novel.batch_id,
+      novelId,
+      novelTitle: novel.new_title || novel.orig_title,
+      currentIndex,
+      totalNovels: batch?.total_novels ?? novels.length,
+    });
+  },
   onChapterDone: (novelId: string, chapterId: string, result: import("./api/chapter-processor.js").ProcessResult) => {
     const updatedNovel = novelRepo.getById(novelId);
     const chResult = resultRepo.getById(chapterId);

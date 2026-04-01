@@ -32,6 +32,11 @@ export type NovelProcessStatus =
   | "stopped"
   | "done";
 
+export interface BatchNovelInfo {
+  novelId: string;
+  title: string;
+}
+
 interface ProcessState {
   novelId: string | null;
   novelStatus: NovelProcessStatus | null;
@@ -39,6 +44,10 @@ interface ProcessState {
   selectedChapterId: string | null;
   totalPromptTokens: number;
   totalCompletionTokens: number;
+  batchId: string | null;
+  batchNovelInfos: BatchNovelInfo[];
+  currentNovelIndex: number;
+  totalNovels: number;
 
   setNovelId: (id: string) => void;
   setNovelStatus: (status: NovelProcessStatus) => void;
@@ -46,6 +55,8 @@ interface ProcessState {
   updateChapter: (chapterId: string, updates: Partial<ChapterInfo>) => void;
   selectChapter: (chapterId: string) => void;
   setTokenCounts: (prompt: number, completion: number) => void;
+  setBatchInfo: (batchId: string, novelInfos: BatchNovelInfo[]) => void;
+  setCurrentNovelIndex: (index: number) => void;
 }
 
 export const useProcessStore = create<ProcessState>((set) => ({
@@ -55,6 +66,10 @@ export const useProcessStore = create<ProcessState>((set) => ({
   selectedChapterId: null,
   totalPromptTokens: 0,
   totalCompletionTokens: 0,
+  batchId: null,
+  batchNovelInfos: [],
+  currentNovelIndex: 0,
+  totalNovels: 0,
 
   setNovelId: (novelId) => set({ novelId }),
   setNovelStatus: (novelStatus) => set({ novelStatus }),
@@ -68,4 +83,7 @@ export const useProcessStore = create<ProcessState>((set) => ({
   selectChapter: (selectedChapterId) => set({ selectedChapterId }),
   setTokenCounts: (totalPromptTokens, totalCompletionTokens) =>
     set({ totalPromptTokens, totalCompletionTokens }),
+  setBatchInfo: (batchId, batchNovelInfos) =>
+    set({ batchId, batchNovelInfos, totalNovels: batchNovelInfos.length }),
+  setCurrentNovelIndex: (currentNovelIndex) => set({ currentNovelIndex }),
 }));

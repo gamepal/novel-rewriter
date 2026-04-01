@@ -17,3 +17,4 @@
 
 - T30 [done] BUG #2 修复：batch-scheduler 单本 done/stopped 后自动续跑下一本，不再提前退出整个批次
 - T31 [done] 集成测试：3本小说批次自动续跑，包含 done/stopped/resume 场景
+- T48 [done] 前端批次进度展示：store 增加批次追踪状态，sidecar 增加 batch-novel-change 事件，Step2 自动切换下一本视图
