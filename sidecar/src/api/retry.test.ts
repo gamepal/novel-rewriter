@@ -118,9 +118,9 @@ describe("shouldRegenRetry", () => {
     );
   });
 
-  test("3 retries exhausted → mark_review", () => {
+  test("3 retries exhausted → mark_review_final", () => {
     const decision = shouldRegenRetry(3, 1000, 1500, "light");
-    expect(decision.action).toBe("mark_review");
+    expect(decision.action).toBe("mark_review_final");
     expect(decision.reason).toContain("待审");
   });
 

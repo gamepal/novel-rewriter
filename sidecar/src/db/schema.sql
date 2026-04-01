@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS novels (
   token_budget             INTEGER,
   config_snapshot          TEXT NOT NULL DEFAULT '{}',
   done_count               INTEGER NOT NULL DEFAULT 0,
-  review_count             INTEGER NOT NULL DEFAULT 0,
+  review_final_count       INTEGER NOT NULL DEFAULT 0,
   error_count              INTEGER NOT NULL DEFAULT 0,
   skipped_count            INTEGER NOT NULL DEFAULT 0,
   total_prompt_tokens      INTEGER NOT NULL DEFAULT 0,
@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS results (
   new_words           INTEGER NOT NULL DEFAULT 0,
   word_diff_pct       REAL NOT NULL DEFAULT 0,
   status              TEXT NOT NULL DEFAULT 'pending'
-    CHECK (status IN ('pending','processing','done','review','error','skipped')),
+    CHECK (status IN ('pending','processing','done','review_final','error','skipped')),
   request_retry_count INTEGER NOT NULL DEFAULT 0,
   regen_retry_count   INTEGER NOT NULL DEFAULT 0,
   stop_reason         TEXT,
@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS task_events (
   chapter_id    TEXT,
   event_type    TEXT NOT NULL
     CHECK (event_type IN (
-      'chapter_started','chapter_succeeded','chapter_reviewed',
+      'chapter_started','chapter_succeeded','chapter_review_final',
       'chapter_failed','chapter_skipped','chapter_regen_error',
       'novel_paused','novel_resumed','novel_stopped','novel_completed',
       'export_requested'

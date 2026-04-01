@@ -2,7 +2,7 @@
  * Context builder for prompt assembly (PRD §7.1 step 3).
  *
  * Rule: Look back from current chapter to find the most recent chapter with
- * status "done" or "review", and extract the last 500 chars of its newBody.
+ * status "done" or "review_final", and extract the last 500 chars of its newBody.
  *
  * If there are error/skipped chapters between that done/review chapter and
  * the current chapter, use the nearest error/skipped chapter's preprocessedBody
@@ -66,7 +66,7 @@ export function buildPreviousContext(
   let hasErrorSkippedBetween = false;
 
   for (const row of rows) {
-    if (row.result_status === "done" || row.result_status === "review") {
+    if (row.result_status === "done" || row.result_status === "review_final") {
       doneReviewChapter = row;
       break;
     }

@@ -1,7 +1,7 @@
 /**
  * .txt streaming export per PRD §5.
  *
- * - review chapters: first line = system prompt with deviation info
+ * - review_final chapters: first line = system prompt with deviation info
  * - error chapters: placeholder text "【本章改写失败，请人工处理】"
  * - stopped novels: only export processed chapters (not pending)
  * - File naming: "{改写书名}_改写版.txt"; fallback to "{原书名}_改写版.txt"
@@ -70,11 +70,11 @@ export function generateExportContent(
         parts.push(ch.new_body ?? "");
         break;
 
-      case "review": {
+      case "review_final": {
         // Insert system prompt on first line
         const pct = ch.word_diff_pct?.toFixed(1) ?? "?";
         const sign = (ch.word_diff_pct ?? 0) >= 0 ? "+" : "";
-        const prompt = `【系统提示：本章字数偏差 ${sign}${pct}%，原文 ${ch.orig_words.toLocaleString()} 字 / 改写 ${(ch.new_words ?? 0).toLocaleString()} 字，请人工核查】`;
+        const prompt = `【系统提示：本章需人工确认】字数偏差 ${sign}${pct}%，原文 ${ch.orig_words.toLocaleString()} 字 / 改写 ${(ch.new_words ?? 0).toLocaleString()} 字`;
         parts.push(prompt);
         parts.push(ch.new_body ?? "");
         break;

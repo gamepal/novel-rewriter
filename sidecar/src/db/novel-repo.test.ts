@@ -110,12 +110,12 @@ describe("NovelRepo", () => {
     const novel = novelRepo.create({ batchId, origTitle: "test" });
     novelRepo.incrementCounts(novel.id, "done_count");
     novelRepo.incrementCounts(novel.id, "done_count");
-    novelRepo.incrementCounts(novel.id, "review_count");
+    novelRepo.incrementCounts(novel.id, "review_final_count");
     novelRepo.incrementCounts(novel.id, "error_count");
     novelRepo.incrementCounts(novel.id, "skipped_count");
     const updated = novelRepo.getById(novel.id)!;
     expect(updated.done_count).toBe(2);
-    expect(updated.review_count).toBe(1);
+    expect(updated.review_final_count).toBe(1);
     expect(updated.error_count).toBe(1);
     expect(updated.skipped_count).toBe(1);
   });

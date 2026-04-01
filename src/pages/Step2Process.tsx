@@ -22,7 +22,7 @@ const STATUS_ICONS: Record<string, string> = {
   pending: "○",
   processing: "◉",
   done: "●",
-  review: "◆",
+  review_final: "◆",
   error: "✕",
   skipped: "—",
 };
@@ -187,7 +187,7 @@ export default function Step2Process() {
   }, [updateChapter, setNovelStatus, setTokenCounts, setNovelId, setChapters, setCurrentNovelIndex, setBatchInfo]);
 
   const doneCount = chapters.filter((c) => c.status === "done").length;
-  const reviewCount = chapters.filter((c) => c.status === "review").length;
+  const reviewCount = chapters.filter((c) => c.status === "review_final").length;
   const errorCount = chapters.filter((c) => c.status === "error").length;
   const totalCount = chapters.length;
 

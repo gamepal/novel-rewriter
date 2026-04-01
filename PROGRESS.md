@@ -2,8 +2,8 @@
 
 ## 当前状态
 
-最后完成任务：T65（断点续传测试）
-下一个待执行：T66（review → review_final 全局替换）
+最后完成任务：T68（状态机测试更新）
+下一个待执行：T69（自动质量门禁）
 阻塞数量：0
 
 ## 待完成任务（v4.6 增量，T60–T82）
@@ -14,9 +14,9 @@
 - [done] T63 · 批次调度集成测试
 - [done] T64 · 章节级检查点
 - [done] T65 · 断点续传测试
-- [ ] T66 · review → review_final 全局替换
-- [ ] T67 · 前端 review_final 展示更新
-- [ ] T68 · 状态机测试更新
+- [done] T66 · review → review_final 全局替换
+- [done] T67 · 前端 review_final 展示更新
+- [done] T68 · 状态机测试更新
 - [ ] T69 · 自动质量门禁
 - [ ] T70 · 偏差阈值更新（8/12/18%）
 - [ ] T71 · 质量门禁测试
@@ -40,3 +40,4 @@
 - T63 [done] 7个新集成测试覆盖：5本全并发、单本串行、stop不中断其余本、batchConcurrency=1串行模式，全部424 tests通过
 - T64 [done] 章节级检查点：checkpoint.ts 实现读写/合并/查询，processChapter 包装器在终态时自动写入检查点
 - T65 [done] 9个检查点测试：写入/合并/查询 + processChapter集成（写入/跳过/重启恢复），全部433 tests通过
+- T66-T68 [done] review→review_final 全局替换：schema/result-repo/novel-repo/chapter-state-machine/chapter-processor/context-builder/batch-scheduler/retry/txt-export/event-repo + 前端3个文件 + 全部测试更新，433 tests通过

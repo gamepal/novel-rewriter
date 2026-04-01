@@ -69,12 +69,12 @@ describe("generateExportContent", () => {
     expect(content).toContain("改写后的正文内容");
   });
 
-  test("review chapters have system prompt on first line", () => {
-    const ch = addChapter(0, "第一章", "原文", "review", "改写内容");
+  test("review_final chapters have system prompt on first line", () => {
+    const ch = addChapter(0, "第一章", "原文", "review_final", "改写内容");
     resultRepo.updateBody(ch.chapter_id, "改写内容", 4, 18.2);
     const content = generateExportContent(db, { novelId, mode: "all" });
     expect(content).toContain("系统提示");
-    expect(content).toContain("人工核查");
+    expect(content).toContain("人工确认");
     expect(content).toContain("改写内容");
   });
 
@@ -105,9 +105,9 @@ describe("generateExportContent", () => {
     expect(content).not.toContain("第二章");
   });
 
-  test("done_only mode excludes review/error", () => {
+  test("done_only mode excludes review_final/error", () => {
     addChapter(0, "第一章", "o", "done", "改写后");
-    addChapter(1, "第二章", "o", "review", "review内容");
+    addChapter(1, "第二章", "o", "review_final", "review_final内容");
     addChapter(2, "第三章", "o", "error");
     const content = generateExportContent(db, { novelId, mode: "done_only" });
     expect(content).toContain("第一章");

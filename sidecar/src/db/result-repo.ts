@@ -4,7 +4,7 @@ export type ResultStatus =
   | "pending"
   | "processing"
   | "done"
-  | "review"
+  | "review_final"
   | "error"
   | "skipped";
 
@@ -189,7 +189,7 @@ export class ResultRepo {
   hasTerminalStatus(chapterId: string): boolean {
     const row = this.getById(chapterId);
     if (!row) return false;
-    return ["done", "review", "error", "skipped"].includes(row.status);
+    return ["done", "review_final", "error", "skipped"].includes(row.status);
   }
 
   delete(chapterId: string): void {

@@ -16,16 +16,16 @@ export default function Step3Export() {
   const [exportResult, setExportResult] = useState<string | null>(null);
 
   const doneCount = chapters.filter((c) => c.status === "done").length;
-  const reviewCount = chapters.filter((c) => c.status === "review").length;
+  const reviewCount = chapters.filter((c) => c.status === "review_final").length;
   const errorCount = chapters.filter((c) => c.status === "error").length;
   const skippedCount = chapters.filter((c) => c.status === "skipped").length;
 
   const totalOrigWords = chapters.reduce((s, c) => s + c.origWords, 0);
   const totalNewWords = chapters
-    .filter((c) => c.status === "done" || c.status === "review")
+    .filter((c) => c.status === "done" || c.status === "review_final")
     .reduce((s, c) => s + c.newWords, 0);
 
-  const reviewChapters = chapters.filter((c) => c.status === "review");
+  const reviewChapters = chapters.filter((c) => c.status === "review_final");
 
   const handleExport = async () => {
     if (!novelId) return;

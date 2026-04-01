@@ -2,19 +2,19 @@ import type { ResultStatus } from "../db/result-repo.js";
 
 /**
  * Valid transitions for chapter-level state machine.
- * Per PRD §4.1:
+ * Per PRD §4.1 (v4.6):
  * - pending → processing
- * - processing → done | review | error | skipped
+ * - processing → done | review_final | error | skipped
  * - done → (terminal)
- * - review → pending (user triggers rerun)
+ * - review_final → pending (user triggers rerun)
  * - error → pending (user triggers rerun)
  * - skipped → (terminal)
  */
 const VALID_TRANSITIONS: Record<ResultStatus, Set<ResultStatus>> = {
   pending: new Set(["processing"]),
-  processing: new Set(["done", "review", "error", "skipped"]),
+  processing: new Set(["done", "review_final", "error", "skipped"]),
   done: new Set(), // terminal
-  review: new Set(["pending"]), // rerun resets to pending
+  review_final: new Set(["pending"]), // rerun resets to pending
   error: new Set(["pending"]), // rerun resets to pending
   skipped: new Set(), // terminal
 };
@@ -58,5 +58,5 @@ export function isChapterTerminal(status: ResultStatus): boolean {
 }
 
 export function isChapterRerunnable(status: ResultStatus): boolean {
-  return status === "review" || status === "error";
+  return status === "review_final" || status === "error";
 }

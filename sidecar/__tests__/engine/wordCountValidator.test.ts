@@ -35,9 +35,9 @@ describe("UT-07 字数偏差控制", () => {
     expect(result.action).toBe("regen_retry");
   });
 
-  test("TC-UT-07-06 regenRetry 耗尽 (3次) → review", () => {
+  test("TC-UT-07-06 regenRetry 耗尽 (3次) → review_final", () => {
     const result = shouldRegenRetry(3, 1000, 1200, "light");
-    expect(result.action).toBe("mark_review");
+    expect(result.action).toBe("mark_review_final");
   });
 
   test("TC-UT-07-07 requestRetry 耗尽 (5次) → error", () => {

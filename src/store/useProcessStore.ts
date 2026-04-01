@@ -4,7 +4,7 @@ export type ChapterStatus =
   | "pending"
   | "processing"
   | "done"
-  | "review"
+  | "review_final"
   | "error"
   | "skipped";
 

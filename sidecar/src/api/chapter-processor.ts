@@ -47,7 +47,7 @@ export interface ChapterProcessorConfig {
 
 export type ProcessResult =
   | { outcome: "done" }
-  | { outcome: "review"; reason: string }
+  | { outcome: "review_final"; reason: string }
   | { outcome: "error"; reason: string }
   | { outcome: "skipped"; reason: string }
   | { outcome: "paused"; status: string };
@@ -68,7 +68,7 @@ export async function processChapter(
   if (config.dataDir && result.outcome !== "paused") {
     const statusMap: Record<string, TerminalStatus> = {
       done: "done",
-      review: "review_final",
+      review_final: "review_final",
       error: "error",
       skipped: "skipped",
     };
@@ -311,21 +311,21 @@ async function processChapterInternal(
       break; // accept the result
     }
 
-    if (decision.action === "mark_review") {
+    if (decision.action === "mark_review_final") {
       // Save the content but mark as review
       const wordDiffPct =
         origWords > 0 ? ((newWords - origWords) / origWords) * 100 : 0;
       resultRepo.updateBody(chapterId, lastContent, newWords, wordDiffPct);
-      resultRepo.updateStatus(chapterId, "review");
+      resultRepo.updateStatus(chapterId, "review_final");
       resultRepo.updateStopReason(chapterId, lastStopReason ?? "");
       resultRepo.setError(chapterId, decision.reason ?? "", "word_count");
       eventRepo.create({
         novelTaskId: novelId,
-        eventType: "chapter_reviewed",
+        eventType: "chapter_review_final",
         chapterId,
         meta: { reason: "word_count", newWords, origWords },
       });
-      novelRepo.incrementCounts(novelId, "review_count");
+      novelRepo.incrementCounts(novelId, "review_final_count");
 
       // Quality flags
       const flags = detectQualityFlags(lastContent, config.rules);
@@ -333,7 +333,7 @@ async function processChapterInternal(
         resultRepo.setQualityFlags(chapterId, flags);
       }
 
-      return { outcome: "review", reason: decision.reason ?? "" };
+      return { outcome: "review_final", reason: decision.reason ?? "" };
     }
 
     // regen_retry: call API again

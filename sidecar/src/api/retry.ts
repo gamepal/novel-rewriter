@@ -29,7 +29,7 @@ const DEVIATION_THRESHOLDS: Record<RewriteLevel, number> = {
 };
 
 export interface RetryDecision {
-  action: "proceed" | "request_retry" | "regen_retry" | "mark_error" | "mark_review";
+  action: "proceed" | "request_retry" | "regen_retry" | "mark_error" | "mark_review_final";
   reason?: string;
 }
 
@@ -98,7 +98,7 @@ export function shouldRegenRetry(
   }
 
   return {
-    action: "mark_review",
+    action: "mark_review_final",
     reason: `字数偏差 ${(deviationRate * 100).toFixed(1)}%（原文 ${origWords} / 改写 ${newWords}），重试 ${MAX_REGEN_RETRIES} 次仍超限，标记待审`,
   };
 }

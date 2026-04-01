@@ -4,7 +4,7 @@ import { randomUUID } from "crypto";
 export type EventType =
   | "chapter_started"
   | "chapter_succeeded"
-  | "chapter_reviewed"
+  | "chapter_review_final"
   | "chapter_failed"
   | "chapter_skipped"
   | "chapter_regen_error"

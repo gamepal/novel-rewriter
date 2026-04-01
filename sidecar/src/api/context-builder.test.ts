@@ -101,11 +101,11 @@ describe("buildPreviousContext", () => {
       origWords: 4,
     });
     resultRepo.create({ chapterId: ch0.chapter_id, novelId });
-    resultRepo.updateStatus(ch0.chapter_id, "review");
-    resultRepo.updateBody(ch0.chapter_id, "review内容", 5, 25);
+    resultRepo.updateStatus(ch0.chapter_id, "review_final");
+    resultRepo.updateBody(ch0.chapter_id, "review_final内容", 7, 25);
 
     const ctx = buildPreviousContext(db, novelId, 1);
-    expect(ctx.text).toBe("review内容");
+    expect(ctx.text).toBe("review_final内容");
     expect(ctx.source).toBe("done_review");
   });
 

@@ -154,7 +154,7 @@ async function processNovelSerial(
         callbacks?.onPause?.(novelId, "paused_error");
         return "paused_error";
       }
-    } else if (result.outcome === "done" || result.outcome === "review" || result.outcome === "skipped") {
+    } else if (result.outcome === "done" || result.outcome === "review_final" || result.outcome === "skipped") {
       novelRepo.resetConsecutiveErrorCount(novelId);
     }
 

@@ -32,9 +32,9 @@
 
 ## P1-D 状态机统一（review → review_final）
 
-- [ ] T66 | 全局替换：将代码库中所有 `review` 状态枚举、数据库字段、前端展示替换为 `review_final`；Result.status 枚举更新为 `done | review_final | error | skipped`；NovelTask 统计字段 `reviewCount` 改为 `reviewFinalCount`
-- [ ] T67 | 更新前端进度条、步骤3统计、导出标注（`review_final` 章节首行插入「【系统提示：本章需人工确认】」）
-- [ ] T68 | 单元测试：所有引用 `review` 的测试用例更新为 `review_final`；熔断计数重置条件包含 `review_final`
+- [done] T66 | 全局替换：将代码库中所有 `review` 状态枚举、数据库字段、前端展示替换为 `review_final`；Result.status 枚举更新为 `done | review_final | error | skipped`；NovelTask 统计字段 `reviewCount` 改为 `reviewFinalCount`
+- [done] T67 | 更新前端进度条、步骤3统计、导出标注（`review_final` 章节首行插入「【系统提示：本章需人工确认】」）
+- [done] T68 | 单元测试：所有引用 `review` 的测试用例更新为 `review_final`；熔断计数重置条件包含 `review_final`
 
 ## P1-E 自动质量门禁（替换打标逻辑）
 

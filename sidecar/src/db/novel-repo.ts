@@ -28,7 +28,7 @@ export interface NovelRow {
   token_budget: number | null;
   config_snapshot: string; // JSON object
   done_count: number;
-  review_count: number;
+  review_final_count: number;
   error_count: number;
   skipped_count: number;
   total_prompt_tokens: number;
@@ -147,7 +147,7 @@ export class NovelRepo {
 
   incrementCounts(
     id: string,
-    field: "done_count" | "review_count" | "error_count" | "skipped_count"
+    field: "done_count" | "review_final_count" | "error_count" | "skipped_count"
   ): void {
     this.db
       .prepare(`UPDATE novels SET ${field} = ${field} + 1 WHERE id = ?`)

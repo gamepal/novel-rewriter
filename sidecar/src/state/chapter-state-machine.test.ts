@@ -13,7 +13,7 @@ const ALL_STATUSES: ResultStatus[] = [
   "pending",
   "processing",
   "done",
-  "review",
+  "review_final",
   "error",
   "skipped",
 ];
@@ -23,10 +23,10 @@ describe("Chapter state machine", () => {
     const validCases: [ResultStatus, ResultStatus][] = [
       ["pending", "processing"],
       ["processing", "done"],
-      ["processing", "review"],
+      ["processing", "review_final"],
       ["processing", "error"],
       ["processing", "skipped"],
-      ["review", "pending"],
+      ["review_final", "pending"],
       ["error", "pending"],
     ];
 
@@ -38,25 +38,19 @@ describe("Chapter state machine", () => {
 
   describe("invalid transitions", () => {
     const invalidCases: [ResultStatus, ResultStatus][] = [
-      // pending can only go to processing
       ["pending", "done"],
       ["pending", "error"],
-      ["pending", "review"],
+      ["pending", "review_final"],
       ["pending", "skipped"],
-      // processing cannot go back
       ["processing", "pending"],
       ["processing", "processing"],
-      // done is terminal
       ["done", "pending"],
       ["done", "processing"],
-      ["done", "review"],
-      // skipped is terminal
+      ["done", "review_final"],
       ["skipped", "pending"],
       ["skipped", "processing"],
-      // review cannot go to processing directly
-      ["review", "processing"],
-      ["review", "done"],
-      // error cannot go to processing directly
+      ["review_final", "processing"],
+      ["review_final", "done"],
       ["error", "processing"],
       ["error", "done"],
     ];
@@ -78,7 +72,7 @@ describe("Chapter state machine", () => {
       const t = getValidChapterTransitions("processing");
       expect(t.length).toBe(4);
       expect(t).toContain("done");
-      expect(t).toContain("review");
+      expect(t).toContain("review_final");
       expect(t).toContain("error");
       expect(t).toContain("skipped");
     });
@@ -91,8 +85,8 @@ describe("Chapter state machine", () => {
       expect(getValidChapterTransitions("skipped")).toEqual([]);
     });
 
-    test("review → pending only", () => {
-      expect(getValidChapterTransitions("review")).toEqual(["pending"]);
+    test("review_final → pending only", () => {
+      expect(getValidChapterTransitions("review_final")).toEqual(["pending"]);
     });
 
     test("error → pending only", () => {
@@ -104,8 +98,8 @@ describe("Chapter state machine", () => {
     test("done is terminal", () => expect(isChapterTerminal("done")).toBe(true));
     test("skipped is terminal", () =>
       expect(isChapterTerminal("skipped")).toBe(true));
-    test("review is not terminal", () =>
-      expect(isChapterTerminal("review")).toBe(false));
+    test("review_final is not terminal", () =>
+      expect(isChapterTerminal("review_final")).toBe(false));
     test("error is not terminal", () =>
       expect(isChapterTerminal("error")).toBe(false));
     test("pending is not terminal", () =>
@@ -113,13 +107,13 @@ describe("Chapter state machine", () => {
   });
 
   describe("isChapterRerunnable", () => {
-    test("review is rerunnable", () =>
-      expect(isChapterRerunnable("review")).toBe(true));
+    test("review_final is rerunnable", () =>
+      expect(isChapterRerunnable("review_final")).toBe(true));
     test("error is rerunnable", () =>
       expect(isChapterRerunnable("error")).toBe(true));
     test("done is not rerunnable", () =>
       expect(isChapterRerunnable("done")).toBe(false));
-    test("skipped is not rerunnable (per PRD)", () =>
+    test("skipped is not rerunnable", () =>
       expect(isChapterRerunnable("skipped")).toBe(false));
     test("pending is not rerunnable", () =>
       expect(isChapterRerunnable("pending")).toBe(false));
@@ -127,7 +121,6 @@ describe("Chapter state machine", () => {
 
   test("all 6 statuses have defined transitions", () => {
     for (const status of ALL_STATUSES) {
-      // Should not throw - just returns empty array for terminals
       expect(() => getValidChapterTransitions(status)).not.toThrow();
     }
   });
