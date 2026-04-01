@@ -2,8 +2,8 @@
 
 ## 当前状态
 
-最后完成任务：T63（批次调度集成测试）
-下一个待执行：T64（章节级检查点）
+最后完成任务：T65（断点续传测试）
+下一个待执行：T66（review → review_final 全局替换）
 阻塞数量：0
 
 ## 待完成任务（v4.6 增量，T60–T82）
@@ -12,8 +12,8 @@
 - [done] T61 · 供应商适配测试
 - [done] T62 · 调度器重构（串行+全并发）
 - [done] T63 · 批次调度集成测试
-- [ ] T64 · 章节级检查点
-- [ ] T65 · 断点续传测试
+- [done] T64 · 章节级检查点
+- [done] T65 · 断点续传测试
 - [ ] T66 · review → review_final 全局替换
 - [ ] T67 · 前端 review_final 展示更新
 - [ ] T68 · 状态机测试更新
@@ -38,3 +38,5 @@
 - T61 [done] 更新全部测试文件（17个），272 tests 全部通过
 - T62 [done] 调度器重构：processNovelSerial 提取单本串行逻辑，processBatch 改为 Promise pool 并发（默认5），batchConcurrency 参数可配置1-5
 - T63 [done] 7个新集成测试覆盖：5本全并发、单本串行、stop不中断其余本、batchConcurrency=1串行模式，全部424 tests通过
+- T64 [done] 章节级检查点：checkpoint.ts 实现读写/合并/查询，processChapter 包装器在终态时自动写入检查点
+- T65 [done] 9个检查点测试：写入/合并/查询 + processChapter集成（写入/跳过/重启恢复），全部433 tests通过

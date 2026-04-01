@@ -27,8 +27,8 @@
 
 ## P1-C 章节级检查点（替换窗口级检查点）
 
-- [ ] T64 | 实现章节级检查点（checkpoint.ts）：每章完成后写入 `checkpoint_book{id}.json`，记录各章终态；服务重启后读取检查点，已有终态（done/review_final/error/skipped）的章节跳过不重处理
-- [ ] T65 | 单元测试：模拟服务重启，已完成章节不重复处理，中断章节从头续跑
+- [done] T64 | 实现章节级检查点（checkpoint.ts）：每章完成后写入 `checkpoint_book{id}.json`，记录各章终态；服务重启后读取检查点，已有终态（done/review_final/error/skipped）的章节跳过不重处理
+- [done] T65 | 单元测试：模拟服务重启，已完成章节不重复处理，中断章节从头续跑
 
 ## P1-D 状态机统一（review → review_final）
 

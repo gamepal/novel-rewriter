@@ -7,7 +7,7 @@
  * Responses are { id, result } or { id, error }.
  */
 
-import { resolve } from "path";
+import { resolve, dirname } from "path";
 import { createDatabase } from "./db/index.js";
 import { healGhostStates } from "./state/ghost-healer.js";
 import { NovelRepo } from "./db/novel-repo.js";
@@ -41,6 +41,7 @@ if (proxyUrl) {
 
 // Determine DB path from env or default to app data
 const DB_PATH = process.env.INK_DB_PATH ?? resolve(process.cwd(), "data", "ink-workshop.db");
+const DATA_DIR = dirname(DB_PATH);
 
 console.error("[sidecar] 墨工坊 sidecar starting...");
 console.error(`[sidecar] DB path: ${DB_PATH}`);
@@ -84,6 +85,7 @@ function buildConfigForNovel(novelId: string): ChapterProcessorConfig {
     keepStyle: config.keepStyle ?? true,
     rules: config.rules ?? [],
     preprocessedSynopsis: config.preprocessedSynopsis,
+    dataDir: DATA_DIR,
   };
 }
 

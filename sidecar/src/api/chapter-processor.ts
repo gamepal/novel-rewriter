@@ -26,6 +26,8 @@ import {
   stripTrailingCodeBlock,
 } from "./retry.js";
 import { detectQualityFlags } from "../text/quality-check.js";
+import { hasCheckpointStatus, writeCheckpoint, isTerminalStatus } from "./checkpoint.js";
+import type { TerminalStatus } from "./checkpoint.js";
 
 export interface ChapterProcessorConfig {
   providerName: ProviderName;
@@ -38,6 +40,8 @@ export interface ChapterProcessorConfig {
   keepStyle: boolean;
   rules: ReplacementRule[];
   preprocessedSynopsis?: string;
+  /** Data directory for checkpoint files */
+  dataDir?: string;
   customFetch?: typeof fetch;
 }
 
@@ -50,8 +54,38 @@ export type ProcessResult =
 
 /**
  * Process a single chapter.
+ * Writes chapter checkpoint on terminal outcomes (done/review/error/skipped).
  */
 export async function processChapter(
+  db: Database.Database,
+  novelId: string,
+  chapterId: string,
+  config: ChapterProcessorConfig
+): Promise<ProcessResult> {
+  const result = await processChapterInternal(db, novelId, chapterId, config);
+
+  // Write checkpoint for terminal outcomes
+  if (config.dataDir && result.outcome !== "paused") {
+    const statusMap: Record<string, TerminalStatus> = {
+      done: "done",
+      review: "review_final",
+      error: "error",
+      skipped: "skipped",
+    };
+    const checkpointStatus = statusMap[result.outcome];
+    if (checkpointStatus) {
+      try {
+        writeCheckpoint(config.dataDir, novelId, chapterId, checkpointStatus);
+      } catch (err) {
+        console.error(`[checkpoint] Failed to write checkpoint for ${chapterId}:`, err);
+      }
+    }
+  }
+
+  return result;
+}
+
+async function processChapterInternal(
   db: Database.Database,
   novelId: string,
   chapterId: string,
@@ -63,6 +97,10 @@ export async function processChapter(
   const eventRepo = new EventRepo(db);
 
   // 1. Check for existing terminal result (prevent duplicate)
+  // Check checkpoint file first (survives service restarts)
+  if (config.dataDir && hasCheckpointStatus(config.dataDir, novelId, chapterId)) {
+    return { outcome: "skipped", reason: "检查点已有终态" };
+  }
   const existingResult = resultRepo.getById(chapterId);
   if (existingResult && resultRepo.hasTerminalStatus(chapterId)) {
     return { outcome: "skipped", reason: "已有终态结果" };
