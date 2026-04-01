@@ -35,6 +35,7 @@ export type NovelProcessStatus =
 export interface BatchNovelInfo {
   novelId: string;
   title: string;
+  status?: string;
 }
 
 interface ProcessState {

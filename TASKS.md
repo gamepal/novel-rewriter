@@ -72,4 +72,4 @@
 
 ## P0-N 验收
 
-- [ ] T82 | 执行 PRD §12 P0 验收标准，重点验证：① 批次5本全并发 ② 单本章节严格串行 ③ review_final 状态一致 ④ 断点续传章节级精度 ⑤ 三家供应商均可调用；输出报告到 VALIDATION_REPORT.md
+- [done] T82 | 执行 PRD §12 P0 验收标准，重点验证：① 批次5本全并发 ② 单本章节严格串行 ③ review_final 状态一致 ④ 断点续传章节级精度 ⑤ 三家供应商均可调用；输出报告到 VALIDATION_REPORT.md
