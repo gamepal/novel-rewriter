@@ -24,16 +24,15 @@ let resultRepo: ResultRepo;
 let eventRepo: EventRepo;
 let novelRepo: NovelRepo;
 
-function mockFetchSuccess(content: string, stopReason = "end_turn") {
+function mockFetchSuccess(content: string, stopReason = "stop") {
   return async (): Promise<Response> => {
     return {
       ok: true,
       status: 200,
       json: async () => ({
-        content: [{ type: "text", text: content }],
-        stop_reason: stopReason,
-        usage: { input_tokens: 100, output_tokens: 200 },
-        model: "claude-sonnet-4-5",
+        choices: [{ message: { content }, finish_reason: stopReason }],
+        usage: { prompt_tokens: 100, completion_tokens: 200 },
+        model: "deepseek-chat",
       }),
       headers: new Headers(),
     } as Response;
@@ -52,16 +51,15 @@ function mockFetchError(status: number, message: string, type?: string) {
 }
 
 const baseConfig: ChapterProcessorConfig = {
-  providerName: "anthropic",
+  providerName: "deepseek",
   apiKey: "test-key",
-  model: "claude-sonnet-4-5",
+  model: "deepseek-chat",
   maxTokens: 8192,
   level: "medium",
   keepWordCount: true,
   keepPlot: true,
   keepStyle: true,
   rules: [{ from: "张三", to: "李四" }],
-  cacheControl: false,
 };
 
 beforeEach(() => {
@@ -164,7 +162,7 @@ describe("processChapter integration", () => {
   test("max_tokens stop reason → error", async () => {
     const result = await processChapter(db, novelId, chapterId, {
       ...baseConfig,
-      customFetch: mockFetchSuccess("partial content", "max_tokens") as any,
+      customFetch: mockFetchSuccess("partial content", "length") as any,
     });
 
     expect(result.outcome).toBe("error");

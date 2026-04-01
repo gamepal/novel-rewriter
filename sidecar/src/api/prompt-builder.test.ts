@@ -25,9 +25,8 @@ describe("buildPrompt", () => {
         keepPlot: true,
         keepStyle: true,
       },
-      model: "claude-sonnet-4-5",
+      model: "deepseek-chat",
       maxTokens: 8192,
-      cacheControl: true,
     });
 
     // System contains level and constraints
@@ -46,9 +45,8 @@ describe("buildPrompt", () => {
     expect(req.assistantPrefill).toBe("\u3000\u3000");
 
     // Model and maxTokens
-    expect(req.model).toBe("claude-sonnet-4-5");
+    expect(req.model).toBe("deepseek-chat");
     expect(req.maxTokens).toBe(8192);
-    expect(req.cacheControl).toBe(true);
   });
 
   test("prompt with previous context", () => {
@@ -63,7 +61,6 @@ describe("buildPrompt", () => {
       },
       model: "deepseek-chat",
       maxTokens: 8192,
-      cacheControl: false,
     });
 
     // User message includes context
@@ -86,7 +83,6 @@ describe("buildPrompt", () => {
       },
       model: "qwen-max",
       maxTokens: 8192,
-      cacheControl: false,
     });
 
     // Synopsis at top of system
@@ -111,7 +107,6 @@ describe("buildPrompt", () => {
       },
       model: "test",
       maxTokens: 4096,
-      cacheControl: false,
     });
 
     expect(req.system).toContain("轻度");
@@ -130,7 +125,6 @@ describe("buildPrompt", () => {
       },
       model: "test",
       maxTokens: 8192,
-      cacheControl: false,
     });
     expect(req.assistantPrefill).toBe("\u3000\u3000");
   });

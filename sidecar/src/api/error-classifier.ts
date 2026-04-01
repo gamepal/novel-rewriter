@@ -31,21 +31,6 @@ function classify429(
   const errorType = error.apiError.type ?? "";
   const message = error.apiError.message ?? "";
 
-  // Anthropic: error.type = "rate_limit_error"
-  if (providerName === "anthropic") {
-    // Daily limit detection
-    if (
-      message.toLowerCase().includes("daily") ||
-      message.toLowerCase().includes("quota")
-    ) {
-      return { type: "pause", status: "paused_ratelimit_daily" };
-    }
-    // Standard rate limit (RPM/TPM)
-    if (errorType === "rate_limit_error") {
-      return { type: "pause", status: "paused_ratelimit" };
-    }
-  }
-
   // DeepSeek: uses OpenAI format
   if (providerName === "deepseek") {
     if (
@@ -114,14 +99,6 @@ function classify400401(
       message.includes("余额")
     ) {
       return { type: "pause", status: "paused_auth" };
-    }
-
-    // Anthropic: invalid_request_error might be a bad request, not auth
-    if (providerName === "anthropic") {
-      const errorType = error.apiError.type ?? "";
-      if (errorType === "invalid_request_error") {
-        return { type: "retry" };
-      }
     }
 
     // Conservative fallback for unknown 400

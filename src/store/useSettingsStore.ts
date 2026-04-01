@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type ProviderName = "anthropic" | "deepseek" | "qwen" | "kimi";
+export type ProviderName = "deepseek" | "qwen" | "kimi";
 export type RewriteLevel = "light" | "medium" | "heavy";
 
 interface ProviderInfo {
@@ -11,12 +11,6 @@ interface ProviderInfo {
 }
 
 export const PROVIDERS: ProviderInfo[] = [
-  {
-    name: "anthropic",
-    displayName: "Anthropic (Claude)",
-    models: ["claude-sonnet-4-5-20250514", "claude-opus-4-5-20250409", "claude-sonnet-4-20250514"],
-    baseUrl: "https://api.anthropic.com",
-  },
   {
     name: "deepseek",
     displayName: "深度求索 (DeepSeek)",
@@ -55,8 +49,8 @@ interface SettingsState {
 }
 
 export const useSettingsStore = create<SettingsState>((set) => ({
-  provider: "anthropic",
-  model: "claude-sonnet-4-5-20250514",
+  provider: "deepseek",
+  model: "deepseek-chat",
   apiKeyMasked: "",
   defaultLevel: "medium",
   defaultChapterRegex: String.raw`^[\s　]*(第[零〇一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾佰仟\d]+[章节回卷集][\s　]*.*?)$`,
@@ -79,7 +73,7 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       const { getAllConfigMasked } = await import("../api/commands.js");
       const allConfig = await getAllConfigMasked();
       // Find which provider has a saved key
-      const savedProvider = (["deepseek", "anthropic", "qwen", "kimi"] as ProviderName[]).find(
+      const savedProvider = (["deepseek", "qwen", "kimi"] as ProviderName[]).find(
         (p) => allConfig[`apiKey:${p}`] && !allConfig[`apiKey:${p}`].includes("解密失败")
       );
       if (savedProvider) {

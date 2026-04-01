@@ -1,14 +1,38 @@
-# 进度日志 · 墨工坊 v3.6
+# 进度日志 · 墨工坊 v4.6
 
 ## 当前状态
 
-最后完成任务：T56（P0 验收报告）
-所有任务已完成
+最后完成任务：T61（供应商适配测试）
+下一个待执行：T62（调度器重构）
 阻塞数量：0
+
+## 待完成任务（v4.6 增量，T60–T82）
+
+- [done] T60 · 移除 Anthropic 供应商
+- [done] T61 · 供应商适配测试
+- [ ] T62 · 调度器重构（串行+全并发）
+- [ ] T63 · 批次调度集成测试
+- [ ] T64 · 章节级检查点
+- [ ] T65 · 断点续传测试
+- [ ] T66 · review → review_final 全局替换
+- [ ] T67 · 前端 review_final 展示更新
+- [ ] T68 · 状态机测试更新
+- [ ] T69 · 自动质量门禁
+- [ ] T70 · 偏差阈值更新（8/12/18%）
+- [ ] T71 · 质量门禁测试
+- [ ] T72 · 滚动结构化摘要
+- [ ] T73 · Prompt 更新
+- [ ] T74 · 上下文集成测试
+- [ ] T75 · 单次提交章节数配置
+- [ ] T76 · 分段提交集成测试
+- [ ] T77 · 中间快照导出
+- [ ] T78 · 主动健康检查
+- [ ] T79 · 前端多本并发进度展示
+- [ ] T80 · 步骤3导出更新
+- [ ] T81 · 令牌桶限流感知
+- [ ] T82 · P0 验收
 
 ## 日志
 
-- T30 [done] BUG #2 修复：batch-scheduler 单本 done/stopped 后自动续跑下一本，不再提前退出整个批次
-- T31 [done] 集成测试：3本小说批次自动续跑，包含 done/stopped/resume 场景
-- T48 [done] 前端批次进度展示：store 增加批次追踪状态，sidecar 增加 batch-novel-change 事件，Step2 自动切换下一本视图
-- T56 [done] P0 验收报告：428 sidecar + 37 vitest 全部通过，BUG #1/#2 修复验证完成
+- T60 [done] 移除 Anthropic 供应商：types/provider/error-classifier/chapter-processor/prompt-builder/index/前端 store 全部清除，cacheControl 字段移除
+- T61 [done] 更新全部测试文件（17个），272 tests 全部通过

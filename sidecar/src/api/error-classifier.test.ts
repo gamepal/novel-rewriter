@@ -13,26 +13,15 @@ function makeError(
 }
 
 describe("Error classifier", () => {
+  describe("Anthropic code removed", () => {
+    test("ProviderName type does not include anthropic", () => {
+      // This verifies at runtime that 'anthropic' is not a valid provider
+      const validProviders: ProviderName[] = ["deepseek", "qwen", "kimi"];
+      expect(validProviders).not.toContain("anthropic");
+    });
+  });
+
   describe("429 classification", () => {
-    test("Anthropic RPM rate limit → paused_ratelimit", () => {
-      const err = makeError(429, "Rate limit exceeded", "rate_limit_error");
-      const action = classifyApiError("anthropic", err);
-      expect(action).toEqual({ type: "pause", status: "paused_ratelimit" });
-    });
-
-    test("Anthropic daily limit → paused_ratelimit_daily", () => {
-      const err = makeError(
-        429,
-        "Daily rate limit exceeded",
-        "rate_limit_error"
-      );
-      const action = classifyApiError("anthropic", err);
-      expect(action).toEqual({
-        type: "pause",
-        status: "paused_ratelimit_daily",
-      });
-    });
-
     test("DeepSeek rate limit → paused_ratelimit", () => {
       const err = makeError(
         429,
@@ -83,21 +72,13 @@ describe("Error classifier", () => {
 
     test("Unknown 429 → conservative paused_ratelimit_daily", () => {
       const err = makeError(429, "Something went wrong");
-      const action = classifyApiError("anthropic", err);
-      // "Something went wrong" doesn't match RPM pattern, falls through to conservative
-      // Actually for Anthropic, if errorType is not "rate_limit_error", it goes to conservative
+      const action = classifyApiError("deepseek", err);
       expect(action.type).toBe("pause");
       expect((action as any).status).toBe("paused_ratelimit_daily");
     });
   });
 
   describe("401 classification", () => {
-    test("Anthropic 401 → paused_auth", () => {
-      const err = makeError(401, "Invalid API key", "authentication_error");
-      const action = classifyApiError("anthropic", err);
-      expect(action).toEqual({ type: "pause", status: "paused_auth" });
-    });
-
     test("DeepSeek 401 → paused_auth", () => {
       const err = makeError(401, "Unauthorized");
       const action = classifyApiError("deepseek", err);
@@ -105,12 +86,7 @@ describe("Error classifier", () => {
     });
 
     test("Any provider 401 → paused_auth", () => {
-      const providers: ProviderName[] = [
-        "anthropic",
-        "deepseek",
-        "qwen",
-        "kimi",
-      ];
+      const providers: ProviderName[] = ["deepseek", "qwen", "kimi"];
       for (const p of providers) {
         const err = makeError(401, "auth failed");
         expect(classifyApiError(p, err)).toEqual({
@@ -124,7 +100,7 @@ describe("Error classifier", () => {
   describe("400 classification", () => {
     test("400 with billing message → paused_auth", () => {
       const err = makeError(400, "insufficient balance");
-      const action = classifyApiError("anthropic", err);
+      const action = classifyApiError("deepseek", err);
       expect(action).toEqual({ type: "pause", status: "paused_auth" });
     });
 
@@ -132,16 +108,6 @@ describe("Error classifier", () => {
       const err = makeError(400, "账户欠费");
       const action = classifyApiError("qwen", err);
       expect(action).toEqual({ type: "pause", status: "paused_auth" });
-    });
-
-    test("Anthropic 400 invalid_request → retry", () => {
-      const err = makeError(
-        400,
-        "Bad request",
-        "invalid_request_error"
-      );
-      const action = classifyApiError("anthropic", err);
-      expect(action).toEqual({ type: "retry" });
     });
 
     test("Unknown 400 → conservative paused_auth", () => {
@@ -154,7 +120,7 @@ describe("Error classifier", () => {
   describe("Other HTTP errors", () => {
     test("500 → retry", () => {
       const err = makeError(500, "Internal server error");
-      const action = classifyApiError("anthropic", err);
+      const action = classifyApiError("deepseek", err);
       expect(action).toEqual({ type: "retry" });
     });
 

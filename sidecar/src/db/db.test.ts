@@ -62,12 +62,12 @@ describe("Database initialization", () => {
     const db = createDatabase(dbPath);
     db.prepare("INSERT INTO configs (key, value) VALUES (?, ?)").run(
       "provider",
-      "anthropic"
+      "deepseek"
     );
     const row = db
       .prepare("SELECT value FROM configs WHERE key = ?")
       .get("provider") as { value: string };
-    expect(row.value).toBe("anthropic");
+    expect(row.value).toBe("deepseek");
     db.close();
   });
 

@@ -11,13 +11,13 @@ function makeError(status: number, message: string, type?: string) {
 }
 
 describe("UT-06 错误分类", () => {
-  test("TC-UT-06-01 Anthropic 429 RPM → paused_ratelimit", () => {
-    const result = classifyApiError("anthropic", makeError(429, "Rate limit exceeded", "rate_limit_error"));
+  test("TC-UT-06-01 DeepSeek 429 RPM → paused_ratelimit", () => {
+    const result = classifyApiError("deepseek", makeError(429, "rate limit reached", "rate_limit_exceeded"));
     expect(result.type).toBe("pause");
   });
 
-  test("TC-UT-06-02 Anthropic 429 Daily → paused_ratelimit_daily", () => {
-    const result = classifyApiError("anthropic", makeError(429, "daily quota exceeded", "rate_limit_error"));
+  test("TC-UT-06-02 DeepSeek 429 Daily → paused_ratelimit_daily", () => {
+    const result = classifyApiError("deepseek", makeError(429, "daily quota exceeded"));
     expect(result.type).toBe("pause");
     if (result.type === "pause") {
       expect(result.status).toContain("ratelimit");
@@ -25,7 +25,7 @@ describe("UT-06 错误分类", () => {
   });
 
   test("TC-UT-06-03 官方 401 → paused_auth", () => {
-    const result = classifyApiError("anthropic", makeError(401, "Unauthorized"));
+    const result = classifyApiError("deepseek", makeError(401, "Unauthorized"));
     expect(result.type).toBe("pause");
     if (result.type === "pause") {
       expect(result.status).toBe("paused_auth");
@@ -33,7 +33,7 @@ describe("UT-06 错误分类", () => {
   });
 
   test("TC-UT-06-04 400 含欠费关键词 → paused_auth", () => {
-    const result = classifyApiError("anthropic", makeError(400, "insufficient_quota"));
+    const result = classifyApiError("deepseek", makeError(400, "insufficient balance"));
     expect(result.type).toBe("pause");
     if (result.type === "pause") {
       expect(result.status).toBe("paused_auth");
@@ -62,14 +62,16 @@ describe("UT-06 错误分类", () => {
   });
 
   test("TC-UT-06-08 无法识别的 429 → 保守降级", () => {
-    const result = classifyApiError("anthropic", makeError(429, "unknown"));
+    const result = classifyApiError("deepseek", makeError(429, "unknown"));
     expect(result.type).toBe("pause");
   });
 
-  test("TC-UT-06-09 无法识别的 400 Anthropic → retry for invalid_request_error", () => {
-    // For Anthropic, 400 with invalid_request_error type retries
-    const result = classifyApiError("anthropic", makeError(400, "Bad Request", "invalid_request_error"));
-    expect(result.type).toBe("retry");
+  test("TC-UT-06-09 无法识别的 400 → conservative paused_auth", () => {
+    const result = classifyApiError("deepseek", makeError(400, "Bad Request"));
+    expect(result.type).toBe("pause");
+    if (result.type === "pause") {
+      expect(result.status).toBe("paused_auth");
+    }
   });
 
   test("TC-UT-06-10 stop_reason = max_tokens → error", () => {

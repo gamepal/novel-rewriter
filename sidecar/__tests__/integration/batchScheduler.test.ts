@@ -83,7 +83,6 @@ function mockConfigBuilder(_novelId: string): ChapterProcessorConfig {
     keepPlot: true,
     keepStyle: true,
     rules: [],
-    cacheControl: false,
     customFetch: async (_url: any, _opts: any) => {
       return new Response(
         JSON.stringify({

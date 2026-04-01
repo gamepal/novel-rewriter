@@ -147,7 +147,7 @@ export class ConfigRepo {
 
   /**
    * Store provider-specific API key.
-   * Key format: "apiKey:{provider}" (e.g., "apiKey:anthropic")
+   * Key format: "apiKey:{provider}" (e.g., "apiKey:deepseek")
    */
   setProviderApiKey(provider: string, apiKey: string): void {
     this.set(`apiKey:${provider}`, apiKey);

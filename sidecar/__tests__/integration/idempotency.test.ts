@@ -68,7 +68,6 @@ function mockConfig(): ChapterProcessorConfig {
     keepPlot: true,
     keepStyle: true,
     rules: [],
-    cacheControl: false,
     customFetch: async () => {
       callCount++;
       return new Response(

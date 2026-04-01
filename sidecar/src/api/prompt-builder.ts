@@ -44,8 +44,6 @@ export interface PromptInput {
   model: string;
   /** Max tokens */
   maxTokens: number;
-  /** Whether to enable Anthropic Prompt Caching */
-  cacheControl: boolean;
 }
 
 const LEVEL_LABELS: Record<RewriteLevel, string> = {
@@ -122,6 +120,5 @@ export function buildPrompt(input: PromptInput): CompletionRequest {
     maxTokens: input.maxTokens,
     system: systemPrompt,
     assistantPrefill: "\u3000\u3000", // Full-width space × 2
-    cacheControl: input.cacheControl,
   };
 }

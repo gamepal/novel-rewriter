@@ -38,7 +38,6 @@ export interface ChapterProcessorConfig {
   keepStyle: boolean;
   rules: ReplacementRule[];
   preprocessedSynopsis?: string;
-  cacheControl: boolean;
   customFetch?: typeof fetch;
 }
 
@@ -133,7 +132,6 @@ export async function processChapter(
     config: promptConfig,
     model: config.model,
     maxTokens: config.maxTokens,
-    cacheControl: config.cacheControl,
   });
 
   // 5-6. API call with retry loop

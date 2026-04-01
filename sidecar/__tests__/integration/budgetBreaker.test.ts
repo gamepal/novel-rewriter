@@ -45,7 +45,6 @@ function mockConfig(tokenPerCall: number = 200): (_id: string) => ChapterProcess
     keepPlot: true,
     keepStyle: true,
     rules: [],
-    cacheControl: false,
     customFetch: async () => {
       return new Response(
         JSON.stringify({

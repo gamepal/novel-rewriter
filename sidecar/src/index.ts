@@ -68,7 +68,7 @@ const eventRepo = new EventRepo(db);
 function buildConfigForNovel(novelId: string): ChapterProcessorConfig {
   const novel = novelRepo.getById(novelId);
   const config = novel?.config_snapshot ? JSON.parse(novel.config_snapshot) : {};
-  const providerName = config.provider ?? "anthropic";
+  const providerName = config.provider ?? "deepseek";
   const apiKey = configRepo.getProviderApiKey(providerName) ?? "";
   console.error(`[sidecar] buildConfig: provider=${providerName}, model=${config.model}, apiKey=${apiKey ? apiKey.slice(0,6) + "****" : "EMPTY"}`);
   console.error(`[sidecar] config_snapshot keys: ${JSON.stringify(Object.keys(config))}`);
@@ -84,7 +84,6 @@ function buildConfigForNovel(novelId: string): ChapterProcessorConfig {
     keepStyle: config.keepStyle ?? true,
     rules: config.rules ?? [],
     preprocessedSynopsis: config.preprocessedSynopsis,
-    cacheControl: config.cacheControl ?? false,
   };
 }
 
@@ -341,7 +340,7 @@ async function handleCommand(
         if (batchNovels.length > 0) {
           const firstNovel = batchNovels[0];
           const firstConfig = firstNovel.config_snapshot ? JSON.parse(firstNovel.config_snapshot) : {};
-          const batchProvider = firstConfig.provider ?? "anthropic";
+          const batchProvider = firstConfig.provider ?? "deepseek";
           const batchKey = configRepo.getProviderApiKey(batchProvider);
           if (!batchKey) {
             respondError(id, `未找到 ${batchProvider} 的 API Key，请在系统设置中保存 Key 后重试`);

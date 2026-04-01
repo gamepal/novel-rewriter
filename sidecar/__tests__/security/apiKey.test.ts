@@ -69,17 +69,17 @@ describe("IT-08 API Key 不暴露", () => {
     const db = createDatabase(tmpDb());
     const configRepo = new ConfigRepo(db);
 
-    configRepo.setProviderApiKey("anthropic", "sk-ant-key-1234");
-    configRepo.setProviderApiKey("deepseek", "sk-ds-key-5678");
+    configRepo.setProviderApiKey("deepseek", "sk-ds-key-1234");
+    configRepo.setProviderApiKey("qwen", "sk-qwen-key-5678");
 
-    const antKey = configRepo.getProviderApiKey("anthropic");
     const dsKey = configRepo.getProviderApiKey("deepseek");
+    const qwenKey = configRepo.getProviderApiKey("qwen");
 
-    expect(antKey).toBe("sk-ant-key-1234");
-    expect(dsKey).toBe("sk-ds-key-5678");
+    expect(dsKey).toBe("sk-ds-key-1234");
+    expect(qwenKey).toBe("sk-qwen-key-5678");
 
     // They don't interfere
-    expect(antKey).not.toBe(dsKey);
+    expect(dsKey).not.toBe(qwenKey);
     db.close();
   });
 });

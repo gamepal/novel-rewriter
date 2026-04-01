@@ -32,9 +32,8 @@ function mockFetch() {
       ok: true,
       status: 200,
       json: async () => ({
-        content: [{ type: "text", text: "　　改写后的内容" + "x".repeat(20) }],
-        stop_reason: "end_turn",
-        usage: { input_tokens: 100, output_tokens: 200 },
+        choices: [{ message: { content: "　　改写后的内容" + "x".repeat(20) }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 100, completion_tokens: 200 },
         model: "test",
       }),
       headers: new Headers(),
@@ -44,7 +43,7 @@ function mockFetch() {
 
 function makeConfig(novelId: string): ChapterProcessorConfig {
   return {
-    providerName: "anthropic",
+    providerName: "deepseek",
     apiKey: "test-key",
     model: "test",
     maxTokens: 8192,
@@ -53,7 +52,6 @@ function makeConfig(novelId: string): ChapterProcessorConfig {
     keepPlot: true,
     keepStyle: true,
     rules: [],
-    cacheControl: false,
     customFetch: mockFetch() as any,
   };
 }

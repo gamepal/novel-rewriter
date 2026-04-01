@@ -1,108 +1,75 @@
-# 任务清单 · 墨工坊 v3.6
+# 任务清单 · 墨工坊 v4.6
 
 ## 执行规则
 
-1. 按顺序执行状态为 `[ ]` 的任务，前置任务未完成不得跳跃
+1. 按顺序执行状态为 `[ ]` 的任务，前置未完成不得跳跃
 2. 每个任务：实现 → 写测试 → 测试通过 → `[done]` → git commit → 追加 PROGRESS.md
-3. 遇到阻塞：写入 BLOCKED.md，跳过当前任务，继续下一个可执行任务
+3. 遇到阻塞：写入 BLOCKED.md，跳过当前任务，继续下一个
 4. 所有任务完成后输出：`ALL_TASKS_COMPLETE`
 
 ---
 
-## P0-A 项目脚手架
+## P0-A ～ P0-L（v3.6 已完成，保留记录）
 
-- [done] T01 | 使用 create-tauri-app 初始化项目（React+TS+Vite），配置 sidecar 目录结构
-- [done] T02 | 配置 Node.js sidecar：package.json、tsconfig、Jest、入口文件
-- [done] T03 | 配置前端：Zustand、React Router、基础布局（三步线性流程 + 顶部系统设置入口）
-- [done] T04 | 配置 Tauri 权限：文件读写、网络请求、app data 目录
+- [done] T01–T55 | v3.6 全部任务（脚手架/数据层/状态机/替换引擎/供应商/章节引擎/调度/导出/IPC/前端/打包）
 
-## P0-B 数据层
+---
 
-- [done] T05 | 创建 SQLite schema（BatchTask / NovelTask / Chapter / Result / TaskEvent），开启 WAL 模式
-- [done] T06 | 实现 CRUD：BatchTask（含 currentIndex、totalNovels）、NovelTask（含 consecutiveErrorCount、rerunQueue、tokenBudget）
-- [done] T07 | 实现 CRUD：Chapter（含 chapterId、derivedFrom lineage）、Result（含 requestRetryCount、regenRetryCount、qualityFlags）
-- [done] T08 | 实现 TaskEvent 写入（9 种事件类型）
-- [done] T09 | 单元测试：所有 CRUD 覆盖率 ≥ 90%
+## P1-A 供应商收敛（移除 Anthropic，仅保留三家）
 
-## P0-C 状态机
+- [done] T60 | 移除 Anthropic 供应商适配代码；保留 DeepSeek / 通义千问 / Kimi 三家；更新供应商选择 UI（仅展示三家，无自定义选项）
+- [done] T61 | 单元测试：三家供应商 API 调用适配正确；Anthropic 相关代码已清除
 
-- [done] T10 | 实现书级状态机（11 种状态，见 PRD §4.2）
-- [done] T11 | 实现章节级状态机（6 种状态，见 PRD §4.1）
-- [done] T12 | 单元测试：所有非法转移抛错，所有合法转移有覆盖
+## P1-B 调度模型重构（章节严格串行 + 批次默认全并发）
 
-## P0-D 替换引擎
+- [ ] T62 | 重构调度器（scheduler.ts）：单本内章节严格串行（移除旧的章节并发逻辑）；批次内多本默认全并发（并发数默认 5，可配置 1–5）；单本完成后批次内其余书继续（BUG #2 修复验证）
+- [ ] T63 | 集成测试：5本批次提交后全部立即进入 processing；单本内任意时刻只有 1 章处于 processing；单本完成后其余本不中断
 
-- [done] T13 | 实现 Aho-Corasick 硬替换（同起点最长优先，同长按规则表顺序）
-- [done] T14 | 替换范围覆盖：正文 preprocessedBody、标题 preprocessedTitle、全局背景 preprocessedSynopsis
-- [done] T15 | 单元测试：连环污染（A→B 且 B→C，原文 A 应得 B）；重叠命中（慕容复 / 慕容同存规则表）
+## P1-C 章节级检查点（替换窗口级检查点）
 
-## P0-E 供应商适配
+- [ ] T64 | 实现章节级检查点（checkpoint.ts）：每章完成后写入 `checkpoint_book{id}.json`，记录各章终态；服务重启后读取检查点，已有终态（done/review_final/error/skipped）的章节跳过不重处理
+- [ ] T65 | 单元测试：模拟服务重启，已完成章节不重复处理，中断章节从头续跑
 
-- [done] T16 | 实现四个供应商的 API 调用适配（Anthropic / DeepSeek / 通义千问 / Kimi）
-- [done] T17 | 实现错误分类：官方 429（RPM vs Daily）、401、欠费 400，无法识别时保守降级
-- [done] T18 | 实现重试体系：requestRetryCount（最多 5 次）和 regenRetryCount（最多 3 次）两层独立
-- [done] T19 | 单元测试：各供应商错误结构分类，保守降级场景
+## P1-D 状态机统一（review → review_final）
 
-## P0-F 章节处理引擎
+- [ ] T66 | 全局替换：将代码库中所有 `review` 状态枚举、数据库字段、前端展示替换为 `review_final`；Result.status 枚举更新为 `done | review_final | error | skipped`；NovelTask 统计字段 `reviewCount` 改为 `reviewFinalCount`
+- [ ] T67 | 更新前端进度条、步骤3统计、导出标注（`review_final` 章节首行插入「【系统提示：本章需人工确认】」）
+- [ ] T68 | 单元测试：所有引用 `review` 的测试用例更新为 `review_final`；熔断计数重置条件包含 `review_final`
 
-- [done] T20 | 实现上下文构建：向上追溯 done/review 取 newBody 末 500 字；中间有 error/skipped 取其 preprocessedBody 末 500 字；第 1 章省略前情模块
-- [done] T21 | 实现 Prompt 拼接（系统设定 + 全局背景 + 前情 + 正文 + Prefill `　　`）
-- [done] T22 | 实现字数偏差控制（动态阈值轻 10% / 中 15% / 重 20% + 绝对字数 100 字兜底）
-- [done] T23 | 实现三类质量信号打标（专有名词泄露 / 段落重复 >50 字 / 提示词泄露）
-- [done] T24 | 单章处理完整集成测试（硬替换 → Prompt → 调用 → 校验 → 入库）
+## P1-E 自动质量门禁（替换打标逻辑）
 
-## P0-G 队列调度
+- [ ] T69 | 实现质量门禁（quality.ts）：专有名词泄露、段落重复（>50字）触发自动 regenRetry；提示词泄露后处理自动剔除；regenRetry 上限统一为 5 次；耗尽后标记 `review_final`
+- [ ] T70 | 更新偏差阈值：轻度 8% / 中度 12% / 重度 18%（移除旧值 10/15/20%）
+- [ ] T71 | 单元测试：专有名词泄露触发重生成；5次耗尽标记 review_final；提示词泄露被自动剔除不触发重试
 
-- [done] T25 | 实现批次串行调度器（批次内按书串行，章节按并发配置同时提交，默认并发 20）
-- [done] T26 | 实现幽灵状态自愈（sidecar 启动时扫描 processing/stopping → queued/pending，已终态章节不重置）
-- [done] T27 | 实现熔断逻辑（连续 5 章 error → paused_error，done/review/skipped 重置计数）
-- [done] T28 | 实现预算熔断（totalTokens 超 tokenBudget → paused_budget）
-- [done] T29 | 集成测试：断点续传（模拟中断后恢复，已完成章节不重复处理）
-- [done] T30 | **[BUG #2 修复]** 实现单本完成后批次自动续跑：单本状态变为 done/stopped 后，调度器检查 `BatchTask.currentIndex + 1 < totalNovels`，若有下一本则将其从 queued 推进为 processing；批次全部完成后才触发终态
-- [done] T31 | 集成测试：批次含 3 本小说，第 1 本完成后第 2 本自动开始，第 2 本完成后第 3 本自动开始，全部完成后批次终态
+## P1-F 滚动结构化摘要（上下文增强）
 
-## P0-H 导出
+- [ ] T72 | 实现滚动上下文（context.ts）三层结构：① 前章末500字 ② 人物状态表（每章更新，≤300字） ③ 剧情节点摘要（每10章生成，≤200字）；每章完成后调用轻量 Prompt 提取人物状态变化并合并到全局状态表
+- [ ] T73 | 更新 Prompt 拼接（§7.2）：前情提要从"末500字"替换为三层滚动摘要；NovelTask 数据结构增加 `rollingContext` 字段
+- [ ] T74 | 集成测试：100章处理后人物状态表包含主要角色；第50章前情提要中包含第1–10章剧情摘要
 
-- [done] T32 | 实现 .txt 流式导出（不落盘，review 章节首行插入提示，error 章节纯文本占位，支持全部 / 仅 done 两种范围）
-- [done] T33 | 导出测试：review/error 占位正确，stopped 状态只导出已处理章节
+## P1-G 单次提交章节数配置化
 
-## P0-I Tauri Commands & IPC
+- [ ] T75 | 系统设置新增「单次提交章节数」配置项（1–100，默认 20）；更新 BatchTask 调度逻辑，按提交章节数分段处理；前端配置面板展示此选项
+- [ ] T76 | 集成测试：设置提交章节数=20，提交100章书本，分5次自动提交，每次20章
 
-- [done] T34 | 实现 Tauri invoke commands：启动 / 暂停 / 停止 / 继续任务
-- [done] T35 | 实现进度推送：Tauri event（前端监听）替代 WebSocket，断线重连
-- [done] T36 | 实现文件导入 command（.txt，GBK 自动转码）
-- [done] T37 | 实现导出 command（调用流式导出，写入用户选择路径）
+## P1-H 中间快照导出
 
-## P0-J 前端步骤 1
+- [ ] T77 | 实现中间快照：每完成50章自动生成阶段快照文件（`书名_第001-050章_快照.txt`）；步骤3展示可下载的快照列表；快照保留至任务删除
 
-- [done] T38 | 系统设置页：供应商选择（4 家预设）、模型列表、API Key 加密存储、测试连接、章节并发数（默认 20）、多本并发数（默认 1）、预算上限
-- [done] T39 | 导入页：文件拖拽上传、粘贴文本、解析结果展示（章节数 / 字数 / 均章字数）
-- [done] T40 | 章节列表：识别结果展示、删除操作、超长章节（>4,000 字）醒目标红阻止提交
-- [done] T41 | 改写配置：书名、强度（轻 / 中 / 重）、约束开关、全局背景输入框
-- [done] T42 | 替换规则：人物替换表 + 词汇替换表，AI 识别人物按钮
-- [done] T43 | 确认页：任务摘要、Token 预估、使用声明勾选、开始前 5 项校验、开始按钮
+## P1-I 主动健康检查
 
-## P0-K 前端步骤 2
+- [ ] T78 | 实现健康检查（每60秒）：API Key 有效性 ping、SQLite 写锁检测、内存占用检测（>512MB 暂停）；异常时提前进入对应 paused_* 状态；前端收到健康检查异常时展示提示
 
-- [done] T44 | 改写处理页：左侧章节列表（懒加载，状态图标）、右侧对比视图（单章）
-- [done] T45 | 状态交互矩阵：6 种 paused_* 的主文案 / 副文案 / 按钮 / 建议动作
-- [done] T46 | 暂停 / 继续 / 停止按钮（幂等处理，stopped 状态继续按钮置灰）
-- [done] T47 | 实时 Token 消耗展示（累计值，步骤 2 顶部）
-- [done] T48 | **[BUG #2 前端]** 批次进度展示：步骤 2 左侧顶部显示批次整体进度（第 N 本 / 共 M 本），当前本完成后自动刷新至下一本视图，不停留在完成页
+## P1-J 前端同步更新
 
-## P0-L 前端步骤 3
+- [ ] T79 | 步骤2进度展示更新：同时展示5本书的处理进度（各自独立进度条）；状态图标区分 done / review_final / error / processing
+- [ ] T80 | 步骤3导出更新：统计栏显示 `reviewFinalCount`；导出选项文案更新；review_final 章节首行标注格式更新
 
-- [done] T49 | 导出页：完成统计（done / review / error / skipped 计数）、全书字数对比
-- [done] T50 | 待审核章节列表（序号 + 偏差比例 + 质量信号图标）
-- [done] T51 | 导出选项（全部 / 仅 done）+ 下载按钮（调用 Tauri 文件保存对话框）
-- [done] T52 | 批次整体进度：各本书级状态一览
+## P1-K 令牌桶限流感知
 
-## P0-M 打包
-
-- [done] T53 | 配置 tauri.conf.json：应用名、图标、窗口尺寸、权限
-- [done] T54 | macOS 打包测试（.dmg）— 当前为 Windows 环境，标记跳过
-- [done] T55 | Windows 打包测试（.msi 或 .exe）
+- [ ] T81 | 实现令牌桶（tokenBucket.ts）：目标消耗 RPM 额度的 80%；调度器在发起 API 请求前检查令牌余量，不足则等待；减少被动 429
 
 ## P0-N 验收
 
-- [done] T56 | 执行 PRD §12 P0 验收标准，重点验证 BUG #1（断点续传）和 BUG #2（批次自动续跑），输出报告到 VALIDATION_REPORT.md
+- [ ] T82 | 执行 PRD §12 P0 验收标准，重点验证：① 批次5本全并发 ② 单本章节严格串行 ③ review_final 状态一致 ④ 断点续传章节级精度 ⑤ 三家供应商均可调用；输出报告到 VALIDATION_REPORT.md

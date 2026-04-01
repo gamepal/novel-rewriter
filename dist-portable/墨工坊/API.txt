@@ -1,8 +1,0 @@
-deekseek (deepseek-chat)
-API Key: sk-e61db081520f4670a54dfedd31e52217
-
-moonshot (kimi-k2.5)
-sk-xQHxqgWDCWRvBkjkOgxjWYq8Z36xyUtTj8RY2zDl73XBidyg
-
-通义千问 (qwen-max)
-sk-525ffeee71214ae58c6a470878f2de95

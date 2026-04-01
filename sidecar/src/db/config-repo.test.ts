@@ -29,8 +29,8 @@ afterEach(() => {
 
 describe("ConfigRepo", () => {
   test("set and get plain config", () => {
-    configRepo.set("provider", "anthropic");
-    expect(configRepo.get("provider")).toBe("anthropic");
+    configRepo.set("provider", "deepseek");
+    expect(configRepo.get("provider")).toBe("deepseek");
   });
 
   test("set and get encrypted apiKey", () => {
@@ -59,21 +59,21 @@ describe("ConfigRepo", () => {
   });
 
   test("provider-specific apiKey storage", () => {
-    configRepo.setProviderApiKey("anthropic", "sk-ant-key-1234");
-    configRepo.setProviderApiKey("openai", "sk-openai-key-5678");
+    configRepo.setProviderApiKey("deepseek", "sk-ds-key-1234");
+    configRepo.setProviderApiKey("qwen", "sk-qwen-key-5678");
 
-    expect(configRepo.getProviderApiKey("anthropic")).toBe("sk-ant-key-1234");
-    expect(configRepo.getProviderApiKey("openai")).toBe("sk-openai-key-5678");
+    expect(configRepo.getProviderApiKey("deepseek")).toBe("sk-ds-key-1234");
+    expect(configRepo.getProviderApiKey("qwen")).toBe("sk-qwen-key-5678");
 
     // Masked
-    expect(configRepo.getProviderApiKeyMasked("anthropic")).toContain("****");
-    expect(configRepo.getProviderApiKeyMasked("openai")).toContain("****");
+    expect(configRepo.getProviderApiKeyMasked("deepseek")).toContain("****");
+    expect(configRepo.getProviderApiKeyMasked("qwen")).toContain("****");
   });
 
   test("overwrite existing config", () => {
-    configRepo.set("model", "claude-3.5-sonnet");
-    configRepo.set("model", "claude-opus-4");
-    expect(configRepo.get("model")).toBe("claude-opus-4");
+    configRepo.set("model", "deepseek-chat");
+    configRepo.set("model", "deepseek-reasoner");
+    expect(configRepo.get("model")).toBe("deepseek-reasoner");
   });
 
   test("delete config", () => {
@@ -97,13 +97,13 @@ describe("ConfigRepo", () => {
   });
 
   test("getAllMasked masks sensitive values", () => {
-    configRepo.set("provider", "anthropic");
+    configRepo.set("provider", "deepseek");
     configRepo.set("apiKey", "sk-ant-api03-abcdefghijklmnop");
-    configRepo.set("model", "claude-opus-4");
+    configRepo.set("model", "deepseek-chat");
 
     const all = configRepo.getAllMasked();
-    expect(all.provider).toBe("anthropic");
-    expect(all.model).toBe("claude-opus-4");
+    expect(all.provider).toBe("deepseek");
+    expect(all.model).toBe("deepseek-chat");
     expect(all.apiKey).toContain("****");
     expect(all.apiKey).not.toContain("abcdefghijklmnop");
   });

@@ -1,6 +1,6 @@
 /**
  * Unified API provider adapter.
- * Anthropic uses native format; DeepSeek/Qwen/Kimi use OpenAI-compatible format.
+ * All three providers (DeepSeek / Qwen / Kimi) use OpenAI-compatible format.
  */
 
 import type {
@@ -21,49 +21,6 @@ export class ApiCallError extends Error {
     super(`API error (${status}): ${apiError.message}`);
     this.name = "ApiCallError";
   }
-}
-
-/**
- * Build the Anthropic-format request body.
- */
-function buildAnthropicBody(req: CompletionRequest) {
-  const messages: Array<{
-    role: string;
-    content: string | Array<{ type: string; text: string; cache_control?: { type: string } }>;
-  }> = [];
-
-  // Build system content blocks
-  const systemBlocks: Array<{
-    type: string;
-    text: string;
-    cache_control?: { type: string };
-  }> = [];
-
-  if (req.system) {
-    systemBlocks.push({
-      type: "text",
-      text: req.system,
-      ...(req.cacheControl ? { cache_control: { type: "ephemeral" } } : {}),
-    });
-  }
-
-  // User message with the chapter content
-  for (const msg of req.messages) {
-    if (msg.role === "system") continue; // handled via system parameter
-    messages.push({ role: msg.role, content: msg.content });
-  }
-
-  // Assistant prefill
-  if (req.assistantPrefill) {
-    messages.push({ role: "assistant", content: req.assistantPrefill });
-  }
-
-  return {
-    model: req.model,
-    max_tokens: req.maxTokens,
-    ...(systemBlocks.length > 0 ? { system: systemBlocks } : {}),
-    messages,
-  };
 }
 
 /**
@@ -98,23 +55,6 @@ function buildOpenAIBody(req: CompletionRequest) {
 }
 
 /**
- * Parse Anthropic response format.
- */
-function parseAnthropicResponse(data: any): CompletionResponse {
-  const content =
-    data.content
-      ?.map((block: any) => block.text ?? "")
-      .join("") ?? "";
-  return {
-    content,
-    stopReason: data.stop_reason ?? null,
-    promptTokens: data.usage?.input_tokens ?? 0,
-    completionTokens: data.usage?.output_tokens ?? 0,
-    model: data.model ?? "",
-  };
-}
-
-/**
  * Parse OpenAI-compatible response format.
  */
 function parseOpenAIResponse(data: any): CompletionResponse {
@@ -142,25 +82,13 @@ export async function callProvider(
     throw new Error(`Unknown provider: ${providerName}`);
   }
 
-  const isAnthropic = provider.useAnthropicFormat;
-  const body = isAnthropic
-    ? buildAnthropicBody(request)
-    : buildOpenAIBody(request);
-
-  const url = isAnthropic
-    ? `${provider.baseUrl}/v1/messages`
-    : `${provider.baseUrl}/chat/completions`;
+  const body = buildOpenAIBody(request);
+  const url = `${provider.baseUrl}/chat/completions`;
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
+    "Authorization": `Bearer ${apiKey}`,
   };
-
-  if (isAnthropic) {
-    headers["x-api-key"] = apiKey;
-    headers["anthropic-version"] = "2023-06-01";
-  } else {
-    headers["Authorization"] = `Bearer ${apiKey}`;
-  }
 
   const fetchFn = customFetch ?? globalThis.fetch;
   const bodyStr = JSON.stringify(body);
@@ -208,9 +136,7 @@ export async function callProvider(
       }
 
       const data = await response.json();
-      return isAnthropic
-        ? parseAnthropicResponse(data)
-        : parseOpenAIResponse(data);
+      return parseOpenAIResponse(data);
     } catch (err) {
       clearTimeout(timer);
 
@@ -246,20 +172,13 @@ export async function callProvider(
 
 /**
  * Normalize stop_reason across providers.
- * Anthropic: "end_turn", "max_tokens", "stop_sequence"
- * OpenAI: "stop", "length", "content_filter"
+ * OpenAI-compatible: "stop", "length", "content_filter"
  */
 export function normalizeStopReason(
-  providerName: ProviderName,
+  _providerName: ProviderName,
   stopReason: string | null
 ): string | null {
   if (!stopReason) return null;
-
-  const provider = PROVIDERS[providerName];
-  if (provider.useAnthropicFormat) {
-    // Already in Anthropic format
-    return stopReason;
-  }
 
   // OpenAI format → normalized
   switch (stopReason) {
