@@ -380,6 +380,23 @@ async fn stop_novel(
         .await
 }
 
+#[tauri::command]
+async fn list_resumable_batches(
+    bridge: tauri::State<'_, SidecarBridge>,
+) -> Result<Value, String> {
+    bridge.call("list_resumable_batches", json!({})).await
+}
+
+#[tauri::command]
+async fn dismiss_batch(
+    bridge: tauri::State<'_, SidecarBridge>,
+    batch_id: String,
+) -> Result<Value, String> {
+    bridge
+        .call("dismiss_batch", json!({ "batchId": batch_id }))
+        .await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -410,6 +427,8 @@ pub fn run() {
             pause_novel,
             resume_novel,
             stop_novel,
+            list_resumable_batches,
+            dismiss_batch,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

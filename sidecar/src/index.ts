@@ -135,6 +135,14 @@ const batchCallbacks = {
       totalNovels: batch?.total_novels ?? novels.length,
     });
   },
+  onChapterStart: (novelId: string, chapterId: string) => {
+    emit("progress", {
+      novelId,
+      chapterId,
+      eventType: "chapter_start",
+      data: { status: "processing" },
+    });
+  },
   onChapterDone: (novelId: string, chapterId: string, result: import("./api/chapter-processor.js").ProcessResult) => {
     const updatedNovel = novelRepo.getById(novelId);
     const chResult = resultRepo.getById(chapterId);
@@ -346,6 +354,13 @@ async function handleCommand(
 
       case "start_batch": {
         const startBatchId = params.batchId as string;
+
+        // If this batch is already being processed, skip
+        if (getActiveBatchId() === startBatchId) {
+          respond(id, { ok: true });
+          break;
+        }
+
         // Pre-flight: verify API key exists for the first novel's provider
         const batchNovels = novelRepo.listByBatch(startBatchId);
         if (batchNovels.length > 0) {
@@ -358,6 +373,16 @@ async function handleCommand(
             break;
           }
         }
+
+        // Resume paused novels so processBatch can pick them up
+        for (const novel of batchNovels) {
+          if (novel.status.startsWith("paused_")) {
+            novelRepo.updateStatus(novel.id, "processing");
+            eventRepo.create({ novelTaskId: novel.id, eventType: "novel_resumed" });
+            emit("novel-status", { novelId: novel.id, status: "processing" });
+          }
+        }
+
         const batchConcurrency = Number(configRepo.get("batchConcurrency") ?? "5");
         processBatch(db, startBatchId, buildConfigForNovel, batchCallbacks, batchConcurrency)
           .catch((err) => {
@@ -438,6 +463,77 @@ async function handleCommand(
           eventType: "export_requested",
           meta: { mode, outputPath },
         });
+        respond(id, { ok: true });
+        break;
+      }
+
+      case "list_resumable_batches": {
+        // Find batches that have at least one novel in a resumable state.
+        // Deduplicate: if the same novel title appears in multiple batches,
+        // only keep the most recent batch (listAll returns DESC by created_at).
+        const allBatches = batchRepo.listAll();
+        const seenTitles = new Set<string>();
+        const resumable: Array<{
+          batchId: string;
+          createdAt: string;
+          novels: Array<{
+            novelId: string;
+            title: string;
+            status: string;
+            totalChapters: number;
+            doneCount: number;
+            reviewFinalCount: number;
+            errorCount: number;
+            skippedCount: number;
+            totalPromptTokens: number;
+            totalCompletionTokens: number;
+          }>;
+        }> = [];
+
+        for (const batch of allBatches) {
+          const novels = novelRepo.listByBatch(batch.id);
+          const hasResumable = novels.some(
+            (n) => n.status === "queued" || n.status.startsWith("paused_")
+          );
+          if (!hasResumable) continue;
+
+          // Skip batch if all its novel titles were already seen in a newer batch
+          const novelTitles = novels.map((n) => n.new_title || n.orig_title);
+          const allSeen = novelTitles.every((t) => seenTitles.has(t));
+          if (allSeen) continue;
+
+          // Mark titles as seen
+          for (const t of novelTitles) seenTitles.add(t);
+
+          resumable.push({
+            batchId: batch.id,
+            createdAt: batch.created_at,
+            novels: novels.map((n) => ({
+              novelId: n.id,
+              title: n.new_title || n.orig_title,
+              status: n.status,
+              totalChapters: n.total_chapters,
+              doneCount: n.done_count,
+              reviewFinalCount: n.review_final_count,
+              errorCount: n.error_count,
+              skippedCount: n.skipped_count,
+              totalPromptTokens: n.total_prompt_tokens,
+              totalCompletionTokens: n.total_completion_tokens,
+            })),
+          });
+        }
+        respond(id, resumable);
+        break;
+      }
+
+      case "dismiss_batch": {
+        const dismissBatchId = params.batchId as string;
+        const novels = novelRepo.listByBatch(dismissBatchId);
+        for (const novel of novels) {
+          if (novel.status === "queued" || novel.status.startsWith("paused_")) {
+            novelRepo.updateStatus(novel.id, "stopped");
+          }
+        }
         respond(id, { ok: true });
         break;
       }

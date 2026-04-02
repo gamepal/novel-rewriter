@@ -87,6 +87,35 @@ export async function stopNovel(novelId: string): Promise<void> {
   return invoke("stop_novel", { novelId });
 }
 
+// ---- Resume Commands ----
+
+export interface ResumableBatchNovel {
+  novelId: string;
+  title: string;
+  status: string;
+  totalChapters: number;
+  doneCount: number;
+  reviewFinalCount: number;
+  errorCount: number;
+  skippedCount: number;
+  totalPromptTokens: number;
+  totalCompletionTokens: number;
+}
+
+export interface ResumableBatch {
+  batchId: string;
+  createdAt: string;
+  novels: ResumableBatchNovel[];
+}
+
+export async function listResumableBatches(): Promise<ResumableBatch[]> {
+  return invoke("list_resumable_batches");
+}
+
+export async function dismissBatch(batchId: string): Promise<void> {
+  return invoke("dismiss_batch", { batchId });
+}
+
 // ---- File Import Commands ----
 
 export async function importFile(filePath: string): Promise<{

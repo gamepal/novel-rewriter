@@ -22,6 +22,7 @@ import type { NovelStatus } from "../db/novel-repo.js";
 export interface BatchSchedulerCallbacks {
   onNovelStart?: (novelId: string) => void;
   onNovelEnd?: (novelId: string, status: NovelStatus) => void;
+  onChapterStart?: (novelId: string, chapterId: string) => void;
   onChapterDone?: (novelId: string, chapterId: string, result: ProcessResult) => void;
   onBatchComplete?: (batchId: string) => void;
   onPause?: (novelId: string, status: NovelStatus) => void;
@@ -119,6 +120,9 @@ async function processNovelSerial(
       callbacks?.onPause?.(novelId, currentNovel.status as NovelStatus);
       return currentNovel.status as NovelStatus;
     }
+
+    // Notify chapter start
+    callbacks?.onChapterStart?.(novelId, chapter.chapter_id);
 
     // Process the chapter
     const result = await processChapter(db, novelId, chapter.chapter_id, config);
@@ -252,11 +256,14 @@ export async function processBatch(
       }
     }
 
+    console.error(`[batch-scheduler] Starting batch ${batchId}: ${processable.length} novels, concurrency=${concurrency}`);
+
     // Process novels concurrently with a pool
     const executing = new Set<Promise<void>>();
 
     for (const novel of processable) {
       const config = configBuilder(novel.id);
+      console.error(`[batch-scheduler] Launching novel "${novel.new_title || novel.orig_title}" (${novel.id}), pool size=${executing.size + 1}`);
 
       const task = processNovelSerial(db, novel.id, batchId, config, callbacks)
         .then((status) => {
